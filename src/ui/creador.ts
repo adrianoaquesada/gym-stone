@@ -868,7 +868,7 @@ export const montar = async ({ cont, inicial, esEdicion, onGuardado, enHoja = fa
                     if (dia.ejercicios.some(e => e.tipoBloqueEspecial === tipo)) return;
                     dia.ejercicios.push({
                         ...ejercicioVacio(),
-                        id: uid(`gym-stone-${tipo}`),
+                        id: tipo,
                         nombre,
                         tipoEjercicio: "tiempo",
                         tipoBloqueEspecial: tipo,
@@ -977,7 +977,7 @@ export const montar = async ({ cont, inicial, esEdicion, onGuardado, enHoja = fa
 
                 if (e.tipoBloqueEspecial) {
                     return {
-                        id: e.id || uid(`gym-stone-${e.tipoBloqueEspecial}`),
+                        id: e.tipoBloqueEspecial,
                         nombre: e.tipoBloqueEspecial === "calentamiento" ? "Calentamiento" : "Estiramiento",
                         grupos: [],
                         tipoEjercicio: "tiempo" as const,
