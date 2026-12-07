@@ -1130,7 +1130,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     };
 
     const crearBloqueLibre = (tipoBloque: TipoBloqueEspecial): DefSesion => ({
-        id: `bloque-libre:${tipoBloque}`,
+        id: tipoBloque,
         nombre: nombreBloqueEspecial(tipoBloque),
         objetivo: {
             series: 1,
