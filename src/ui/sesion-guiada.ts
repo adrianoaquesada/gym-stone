@@ -2064,7 +2064,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                         iD = inputDuracion;
                         inDuracion[i] = iD;
                     }
-                    const bOk = el("button", "gym-btn-g primario", "✔"); bOk.type = "button";
+                    const bOk = el("button", "gym-btn-g verde", "✔"); bOk.type = "button";
                     bOk.title = !esActual ? "Primero completa la serie " + (ej.series.length + 1)
                         : !iniciada ? "Pulsa ▶ Iniciar sesión para completar series"
                         : pausado ? "Reanuda la sesión para completar series"
