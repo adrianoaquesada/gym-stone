@@ -2547,6 +2547,14 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     ): void => {
         const m = modal("🏁 Entrenamiento completado", dia.nombre);
         ponerX(m);
+        // Un solo panel: cabecera (con ✕) y pie (acciones) anclados; el contenido se desplaza en medio.
+        m.caja.classList.add("gym-resumen-caja");
+        const cuerpo = el("div", "gym-resumen-cuerpo");
+        const pie = el("div", "gym-resumen-pie");
+        m.caja.append(cuerpo, pie);
+        const botonCerrar = (): void => {
+            pie.replaceChildren(btn("Cerrar", "primario", () => m.cerrar()));
+        };
         const kpis = el("div", "gym-resumen-kpis");
         const kpiDuracion = el("div", "gym-resumen-kpi");
         kpiDuracion.append(el("div", "gym-et", "Duración"), el("b", "", relojTexto(duracionMs)));
@@ -2554,7 +2562,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         kpiVolumen.title = "Volumen de ejercicios de peso: series × reps × kg";
         kpiVolumen.append(el("div", "gym-et", "Volumen de peso"), el("b", "", pesoTexto(volumenSesion(sesion))));
         kpis.append(kpiDuracion, kpiVolumen);
-        m.caja.appendChild(kpis);
+        cuerpo.appendChild(kpis);
 
         const lista = el("div", "gym-resumen-recordes");
         lista.appendChild(el("div", "gym-et", "Récords personales"));
@@ -2576,8 +2584,11 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                 lista.appendChild(fila);
             }
         }
-        m.caja.appendChild(lista);
-        void ofrecerAjustesPlan(rutina, [sesion], dia.id, m.caja, () => { void pintar(); });
+        cuerpo.appendChild(lista);
+        if (tieneAjustesSugeridos(rutina, [sesion], dia.id)) {
+            void ofrecerAjustesPlan(rutina, [sesion], dia.id, cuerpo,
+                () => { void pintar(); botonCerrar(); }, () => botonCerrar(), true, pie);
+        } else botonCerrar();
     };
 
     const terminar = async () => {

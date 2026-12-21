@@ -74,12 +74,16 @@ export const ofrecerAjustesPlan = (
     alAplicar: () => void = () => {},
     alOmitir: () => void = () => {},
     paraProxima = true,
+    pie?: HTMLElement,
 ): Promise<void> => {
     const propuestas = propuestasDe(rutina, sesiones, diaId);
     if (!propuestas.length) return Promise.resolve();
 
     return new Promise(resolve => {
-        const panel = el("div", "margin-top:14px;padding:12px;border:1px solid var(--background-modifier-border);border-radius:10px;");
+        // Con `pie`, la propuesta se integra en el panel que la contiene y sus botones van al pie anclado.
+        const panel = el("div", pie
+            ? "margin-top:16px;"
+            : "margin-top:14px;padding:12px;border:1px solid var(--background-modifier-border);border-radius:10px;");
         panel.append(
             el("b", "gym-naranja", paraProxima ? "Propuesta para la próxima sesión" : "Ajustes para esta sesión"),
             el("div", "opacity:.8;font-size:.86em;margin:5px 0 10px;",
@@ -120,7 +124,7 @@ export const ofrecerAjustesPlan = (
 
         panel.appendChild(el("div", "opacity:.7;font-size:.8em;margin-top:8px;",
             "El plan original queda guardado en el historial."));
-        const acciones = el("div", "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;");
+        const acciones = el("div", `display:flex;gap:8px;flex-wrap:wrap;margin-top:${pie ? 0 : 12}px;`);
         const aplicar = btn(paraProxima ? "Aplicar a la próxima sesión" : "Usar en esta sesión", "primario", async () => {
             aplicar.disabled = true;
             try {
@@ -166,7 +170,8 @@ export const ofrecerAjustesPlan = (
             resolve();
         });
         acciones.append(aplicar, omitir);
-        panel.appendChild(acciones);
+        if (pie) pie.replaceChildren(acciones);
+        else panel.appendChild(acciones);
         contenedor.appendChild(panel);
     });
 };

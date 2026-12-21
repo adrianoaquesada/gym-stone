@@ -1408,3 +1408,11 @@ button .gym-icono-nativo,
 .gym-modo .gym-modo-tipo-opcion.actual { border-color:#F99624; color:#F99624; }
 .gym-modo .gym-modo-descanso-btn { color:#aeb4bf; border-color:#2f3339; background:transparent; font-size:.8em; }
 .gym-modo .gym-btn-g.gym-modo-reloj { border-color:#F99624; background:#3f382c; color:#fff; }
+
+/* Resumen de fin de entrenamiento: un solo panel con cabecera y pie anclados. */
+.gym-modal-caja.gym-resumen-caja { display:flex; flex-direction:column; padding:0; overflow:hidden; }
+.gym-resumen-caja > .gym-tit-caja { flex:0 0 auto; margin:0; padding:14px 18px 10px; }
+.gym-resumen-cuerpo { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; padding:4px 18px 16px; }
+.gym-resumen-pie { flex:0 0 auto; padding:12px 18px; border-top:1px solid var(--background-modifier-border);
+  background:var(--background-primary); }
+.gym-resumen-pie > div { display:flex; flex-wrap:wrap; gap:8px; }
