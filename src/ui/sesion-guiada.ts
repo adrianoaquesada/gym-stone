@@ -497,6 +497,8 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         const ahora = Date.now();
         return ahora - inicio - pausaAcum - (pausaPend != null ? ahora - pausaPend : 0);
     };
+    /** Reloj global visible: sigue contando durante las pausas (los tiempos guardados siguen excluyéndolas). */
+    const relojGlobalMs = (): number => (iniciada ? Date.now() - inicio : 0);
     const relojTexto = (ms: number): string => {
         const s = Math.max(0, Math.floor(ms / 1000));
         const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
@@ -1457,7 +1459,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
             || Boolean(ej?.objetivo.tipoBloqueEspecial && !bloqueEspecialPuedeIniciar(idx)));
         const indicePendiente = indiceEjercicioPendiente();
         pintarProgreso();
-        ponerTextoConIconos(relojEl, `⏱ ${relojTexto(transcurridoMs())}`);
+        ponerTextoConIconos(relojEl, `⏱ ${relojTexto(relojGlobalMs())}`);
 
         const prev: Partial<Record<number, { reps: string; peso: string; duracion: string }>> = {};
         inReps.forEach((inp, i) => {
@@ -2633,7 +2635,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
             ultimoAutoGuardado = ahora;
             void guardarProgreso();
         }
-        ponerTextoConIconos(relojEl, `⏱ ${relojTexto(transcurridoMs())}`);
+        ponerTextoConIconos(relojEl, `⏱ ${relojTexto(relojGlobalMs())}`);
         const bloqueActual = defs[idx];
         if (lecturaBloque && bloqueActual?.objetivo.tipoBloqueEspecial && !bloqueActual.series.length) {
             if (iniciada && !bloqueEspecialEsTurno(idx)) {
@@ -2677,7 +2679,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     }, 250);
 
     pintarEjercicio();
-    ponerTextoConIconos(relojEl, `⏱ ${relojTexto(transcurridoMs())}`);
+    ponerTextoConIconos(relojEl, `⏱ ${relojTexto(relojGlobalMs())}`);
     sincronizaPantalla();
     doc.addEventListener("keydown", onKey);
     doc.addEventListener("pointerdown", cancelarConfirmacionSaltoBloque, true);
