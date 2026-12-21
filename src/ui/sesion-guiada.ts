@@ -11,7 +11,7 @@ import type {
     EjercicioDef, EjercicioPlanificadoSesion, EjercicioSesion, Rutina, SerieSesion, Sesion,
     TipoBloqueEspecial, TipoSerie,
 } from "../tipos";
-import { pesoACampo, pesoAKg, pesoTexto } from "../unidades";
+import { pesoACampo, pesoActual, pesoAKg, pesoTexto } from "../unidades";
 import { aNumero, dos, esc, fechaLegible, hoy, msgError } from "../util";
 import { btn, confirmar, el, modal, pedirTexto, ponerTextoConIconos, ponerX, toast } from "./componentes";
 import { controlDescanso, editarEjercicioSesion, elegirEjercicio, pedirDescanso } from "./ejercicios-ui";
@@ -515,7 +515,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     const titCab = el("div", "flex:1;min-width:0;");
     const titDia = el("b", "gym-naranja gym-modo-titulo-dia", `🎯 ${dia.nombre}`);
     const filaTitulo = el("div", "gym-modo-titulos");
-    filaTitulo.append(titDia, el("div", "gym-modo-fecha", fechaLegible(hoy())));
+    filaTitulo.append(titDia, el("div", "gym-modo-fecha", `📅${fechaLegible(hoy())}`));
     const tipoDia = el("div", "gym-modo-tipo-dia");
     const etiquetasDia = etiquetasDeDia(dia);
     const etiquetasPersonalizadasDia = new Set(
@@ -1433,6 +1433,13 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         return entrada;
     };
 
+    /** Envuelve un campo numérico con su unidad siempre visible (reps, kg/lb, s). */
+    const conUnidad = (entrada: HTMLInputElement, unidad: string): HTMLDivElement => {
+        const caja = el("div", "gym-modo-campo");
+        caja.append(entrada, el("span", "gym-modo-campo-unidad", unidad));
+        return caja;
+    };
+
     const pintarEjercicio = () => {
         const ej = defs[idx];
         const puedeRestaurar = Boolean(ej?.series.some(esSaltada));
@@ -1617,14 +1624,13 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         const dSeg = tipo === "intervalo"
             ? Math.max(0, Math.round(Number(ej.objetivo.transicionSeg ?? ej.objetivo.descansoSeg) || 0))
             : Number(ej.objetivo.descansoSeg) || 90;
-        const bDesc = el("button", "", tipo === "intervalo" ? `Descanso ${dSeg} s` : ` · descanso ${dSeg} s`);
+        const bDesc = el("button", "gym-modo-descanso-btn", `⏱ Descanso: ${dSeg}s`);
         bDesc.type = "button";
         bDesc.title = tipo === "intervalo" ? "Tocar para cambiar el descanso entre ciclos"
                                            : "Tocar para cambiar el descanso entre series";
 
         const estiloEnlace = "font-size:1em;font-family:inherit;background:none;border:none;" +
             "padding:0 2px;cursor:pointer;color:inherit;opacity:.9;text-decoration:underline dotted;";
-        bDesc.style.cssText = estiloEnlace;
         bDesc.onclick = async () => {
             const v = await pedirDescanso(dSeg);
             if (v == null) return;
@@ -1929,15 +1935,15 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                 const grupoValor = el("div", "gym-modo-set-grupo");
                 const usaPeso = tipoRegistro === "peso" || cronometradaConPeso;
                 if (usaPeso) {
-                    grupoValor.appendChild(entradaSerie(i, "reps",
-                        s.reps != null ? String(s.reps) : "", "Repeticiones"));
+                    grupoValor.appendChild(conUnidad(entradaSerie(i, "reps",
+                        s.reps != null ? String(s.reps) : "", "Repeticiones"), "reps"));
                     if (cronometradaConPeso) {
-                        grupoValor.appendChild(entradaSerie(i, "duracion",
-                            s.duracionSeg != null ? String(s.duracionSeg) : "", "Segundos"));
+                        grupoValor.appendChild(conUnidad(entradaSerie(i, "duracion",
+                            s.duracionSeg != null ? String(s.duracionSeg) : "", "Segundos"), "s"));
                     }
                 } else {
-                    grupoValor.appendChild(entradaSerie(i, "duracion",
-                        s.duracionSeg != null ? String(s.duracionSeg) : "", "Segundos"));
+                    grupoValor.appendChild(conUnidad(entradaSerie(i, "duracion",
+                        s.duracionSeg != null ? String(s.duracionSeg) : "", "Segundos"), "s"));
                 }
                 celdaValor.appendChild(grupoValor);
                 const cicloEnDescanso = tipoRegistro === "intervalo"
@@ -1949,7 +1955,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                     fila.appendChild(celdaValor);
                     if (usaPeso) {
                         const celdaPeso = el("div", "gym-modo-set-peso gym-modo-set-valor");
-                        celdaPeso.appendChild(entradaSerie(i, "peso", pesoACampo(s.peso), "Peso"));
+                        celdaPeso.appendChild(conUnidad(entradaSerie(i, "peso", pesoACampo(s.peso), "Peso"), pesoActual()));
                         fila.appendChild(celdaPeso);
                     } else {
                         fila.appendChild(el("div"));
@@ -1974,6 +1980,10 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                 }
                 const cierre = el("div", "cierre");
                 if (botonLogros) cierre.appendChild(botonLogros);
+                const marcaHecha = el("span", "gym-modo-set-ok", "✔");
+                marcaHecha.title = "Serie completada";
+                marcaHecha.setAttribute("aria-label", "Serie completada");
+                cierre.appendChild(marcaHecha);
                 const bUndo = el("button", "gym-btn-g", "↩"); bUndo.type = "button"; bUndo.title = "Deshacer serie";
                 bUndo.onclick = () => deshacerSerie(i);
                 cierre.appendChild(bUndo);
@@ -2051,7 +2061,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                         iD = inputDuracion;
                         inDuracion[i] = iD;
                     }
-                    const bOk = el("button", "gym-btn-g verde", "✔"); bOk.type = "button";
+                    const bOk = el("button", "gym-btn-g primario", "✔"); bOk.type = "button";
                     bOk.title = !esActual ? "Primero completa la serie " + (ej.series.length + 1)
                         : !iniciada ? "Pulsa ▶ Iniciar sesión para completar series"
                         : pausado ? "Reanuda la sesión para completar series"
@@ -2070,22 +2080,22 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                     cierreF.appendChild(bSaltar);
                     if (cronometradaConPeso && iR && iP && iD) {
                         const grupo = el("div", "display:flex;gap:4px;min-width:0;");
-                        grupo.append(iR, iP);
+                        grupo.append(conUnidad(iR, "reps"), conUnidad(iP, pesoActual()));
                         fila.appendChild(grupo);
                         if (hold?.ej === idx && esActual) {
                             fila.classList.add("con-temporizador");
                             fila.appendChild(cajaHold ?? el("div"));
-                        } else fila.appendChild(iD);
+                        } else fila.appendChild(conUnidad(iD, "s"));
                     } else if (tipoF === "tiempo" && iD) {
                         if (hold?.ej === idx && esActual) {
                             fila.classList.add("con-temporizador");
                             fila.appendChild(cajaHold ?? el("div"));
                         } else {
-                            fila.append(iD, el("div"));
+                            fila.append(conUnidad(iD, "s"), el("div"));
                         }
                     } else if (iR) {
-                        fila.appendChild(iR);
-                        fila.appendChild(iP ?? el("div"));
+                        fila.appendChild(conUnidad(iR, "reps"));
+                        fila.appendChild(iP ? conUnidad(iP, pesoActual()) : el("div"));
                     } else {
                         fila.appendChild(el("div"));
                         fila.appendChild(el("div"));
