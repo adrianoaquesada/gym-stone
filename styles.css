@@ -1401,7 +1401,7 @@ button .gym-icono-nativo,
 .gym-modo .gym-btn-g:hover:not(:disabled), .gym-modo .gym-modo-tipo-opcion:hover,
 .gym-modo .gym-modo-descanso-btn:hover { filter:brightness(1.15); }
 .gym-modo .gym-btn-g .gym-icono-nativo { color:currentColor; }
-.gym-modo .gym-btn-g.gym-btn-siguiente { border-color:#F99624; background:#2d3036; color:#fff; }
+.gym-modo .gym-btn-g.gym-btn-siguiente { border-color:#3d424a; background:#2d3036; color:#fff; }
 .gym-modo .gym-btn-g.primario { border-color:#F99624; background:color-mix(in srgb,#F99624 20%,#1e2024); color:#ffb255; }
 .gym-modo .gym-modo-set .cierre > .gym-btn-g.primario { border-color:#ffb04d; background:#F99624; color:#1a1206; }
 .gym-modo .gym-btn-g.verde { border-color:#5ee89a; background:#2ecc71; color:#0d2a18; }
