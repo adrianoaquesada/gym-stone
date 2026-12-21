@@ -1437,6 +1437,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     const conUnidad = (entrada: HTMLInputElement, unidad: string): HTMLDivElement => {
         const caja = el("div", "gym-modo-campo");
         caja.append(entrada, el("span", "gym-modo-campo-unidad", unidad));
+        caja.onclick = evento => { if (evento.target !== entrada && !entrada.disabled) entrada.focus(); };
         return caja;
     };
 

@@ -375,8 +375,9 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
 .gym-modo-series-cab > .gym-modo-seccion { margin:16px 0 8px; }
 .gym-modo-series-cab > button { flex:0 0 auto; }
 .gym-modo-series-cab > .gym-modo-descanso-btn {
-  display:inline-flex; align-items:center; gap:5px; min-height:0; height:auto; margin:16px 0 8px; padding:0;
-  border:none; background:none; box-shadow:none; color:var(--text-muted);
+  display:inline-flex; align-items:center; gap:5px; min-height:0; height:auto; margin:12px 0 6px; padding:5px 11px;
+  border:1px solid var(--background-modifier-border); border-radius:999px; background:var(--background-secondary);
+  box-shadow:none; color:var(--text-muted);
   font:inherit; font-size:.85em; font-weight:400; line-height:1; text-decoration:none; cursor:pointer; }
 .gym-modo-descanso-btn .gym-icono-nativo { color:currentColor; }
 .gym-modo-intervalo-controles {
@@ -515,15 +516,17 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
   text-align:center; width:100%; border-radius:6px;
   border:1px solid var(--background-modifier-border); background:var(--background-secondary); color:var(--text-normal); }
 .gym-modo-set .n { text-align:center; font-weight:800; opacity:.55; }
-.gym-modo-campo { display:flex; align-items:baseline; justify-content:center; gap:4px; min-width:0; }
-.gym-modo-set .gym-modo-campo > input { flex:0 0 auto; width:2.9em; min-width:0; height:30px; min-height:30px; padding:0; text-align:right;
-  font-weight:700; border-color:transparent; background:transparent; }
-@supports (field-sizing:content) { .gym-modo-set .gym-modo-campo > input { field-sizing:content; width:auto; min-width:1.2em; } }
+.gym-modo-campo { box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:4px; width:100%; min-width:0;
+  height:34px; min-height:34px; padding:0 6px; border:1px solid var(--background-modifier-border); border-radius:6px;
+  background:var(--background-secondary); cursor:text; }
+.gym-modo-campo:focus-within { border-color:#F99624; }
+.gym-modo-set .gym-modo-campo > input { flex:1 1 auto; width:100%; min-width:0; height:100%; min-height:0; padding:0; text-align:right;
+  font-weight:700; border:none; border-radius:0; background:transparent; box-shadow:none; }
+@supports (field-sizing:content) { .gym-modo-set .gym-modo-campo > input { flex:0 1 auto; field-sizing:content; width:auto; min-width:1.2em; } }
+.gym-modo-set .gym-modo-campo > input:focus { outline:none; border:none; background:transparent; box-shadow:none; }
 .gym-modo-set .gym-modo-campo > input::-webkit-outer-spin-button,
 .gym-modo-set .gym-modo-campo > input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 .gym-modo-set .gym-modo-campo > input[type=number] { -moz-appearance:textfield; appearance:textfield; }
-.gym-modo-set .gym-modo-campo > input:hover { border-color:var(--background-modifier-border); }
-.gym-modo-set .gym-modo-campo > input:focus { outline:none; border-color:#F99624; background:var(--background-secondary); }
 .gym-modo-campo > .gym-modo-campo-unidad { flex:0 0 auto; font-size:.9em; color:var(--text-muted); white-space:nowrap; }
 .gym-modo-set-grupo > .gym-modo-campo { flex:1 1 0; }
 .gym-modo-set.extra { background:color-mix(in srgb, #F99624 6%, transparent);
