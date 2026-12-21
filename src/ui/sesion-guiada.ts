@@ -1559,7 +1559,12 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                 bDeshacer.title = `Deshacer ${nombreBloqueEspecial(tipoBloque).toLocaleLowerCase("es")}`;
                 bDeshacer.setAttribute("aria-label", bDeshacer.title);
                 bDeshacer.onclick = deshacerBloqueEspecial;
-                accionesBloque.append(bHecho, bDeshacer);
+                if (tiempoRegistrado != null) {
+                    const marcaHecha = el("span", "gym-modo-set-ok", "✔");
+                    marcaHecha.title = "Completado";
+                    marcaHecha.setAttribute("aria-label", "Completado");
+                    accionesBloque.append(marcaHecha, bDeshacer);
+                } else accionesBloque.append(bDeshacer);
             } else {
                 accionesBloque.append(bHecho, bSaltarBloque);
             }
