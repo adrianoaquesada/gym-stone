@@ -279,7 +279,7 @@ table.gym-tabla td { border-bottom:1px solid var(--background-modifier-border); 
 .gym-modo-cab > .gym-modo-tipo-dia { grid-column:1 / -1; grid-row:2; margin-top:0; }
 
 .gym-modo-cuerpo { flex:1 1 auto; overflow:auto; overflow-x:hidden; padding:12px 14px 14px; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
-.theme-dark .gym-modo-cuerpo { background:#000; }
+.theme-dark .gym-modo-cuerpo { background:#15161a; }
 .gym-modo-progreso { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-start;
   justify-content:flex-start; gap:4px;
   margin:0; padding:6px 14px 8px; border-bottom:1px solid var(--background-modifier-border); }
@@ -507,7 +507,7 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
 .gym-modo-set.especial .gym-modo-bloque-tiempo { min-width:0; text-align:left; overflow-wrap:anywhere; }
 .gym-modo-set.saltada .n { text-decoration:line-through; }
 .gym-modo-set .cierre { display:flex; align-items:center; min-width:74px; gap:6px; justify-content:flex-end; }
-.gym-modo-set-ok { display:inline-flex; align-items:center; justify-content:center; width:24px; height:34px; flex:0 0 24px; }
+.gym-modo-set-ok { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; flex:0 0 34px; }
 .gym-modo-set-ok .gym-icono-nativo { color:#2ecc71; }
 .gym-modo-set .cierre > .gym-btn-g { box-sizing:border-box; width:34px; height:34px; min-width:34px; min-height:34px;
   padding:0; display:flex; align-items:center; justify-content:center; border-radius:6px; font-size:.78em; }
@@ -516,7 +516,14 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
   border:1px solid var(--background-modifier-border); background:var(--background-secondary); color:var(--text-normal); }
 .gym-modo-set .n { text-align:center; font-weight:800; opacity:.55; }
 .gym-modo-campo { display:flex; align-items:baseline; justify-content:center; gap:4px; min-width:0; }
-.gym-modo-set .gym-modo-campo > input { flex:0 1 4.2em; width:4.2em; min-width:0; text-align:right; font-weight:700; }
+.gym-modo-set .gym-modo-campo > input { flex:0 0 auto; width:2.9em; min-width:0; height:30px; min-height:30px; padding:0; text-align:right;
+  font-weight:700; border-color:transparent; background:transparent; }
+@supports (field-sizing:content) { .gym-modo-set .gym-modo-campo > input { field-sizing:content; width:auto; min-width:1.2em; } }
+.gym-modo-set .gym-modo-campo > input::-webkit-outer-spin-button,
+.gym-modo-set .gym-modo-campo > input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.gym-modo-set .gym-modo-campo > input[type=number] { -moz-appearance:textfield; appearance:textfield; }
+.gym-modo-set .gym-modo-campo > input:hover { border-color:var(--background-modifier-border); }
+.gym-modo-set .gym-modo-campo > input:focus { outline:none; border-color:#F99624; background:var(--background-secondary); }
 .gym-modo-campo > .gym-modo-campo-unidad { flex:0 0 auto; font-size:.9em; color:var(--text-muted); white-space:nowrap; }
 .gym-modo-set-grupo > .gym-modo-campo { flex:1 1 0; }
 .gym-modo-set.extra { background:color-mix(in srgb, #F99624 6%, transparent);
@@ -740,11 +747,11 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
 .gym-modo-titulos { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; min-width:0; }
 .gym-modo-titulo-dia { min-width:0; overflow-wrap:anywhere; }
 .gym-modo-fecha { display:inline-flex; align-items:center; gap:5px; font-size:.8em; line-height:1; opacity:.75; }
-.gym-modo-fecha .gym-icono-nativo { color:currentColor; }
+.gym-modo-fecha .gym-icono-nativo { color:currentColor; transform:translateY(-.5px); }
 .gym-modo-tipo-dia { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; margin-top:3px; }
 .gym-modo-tipo-dia-etiqueta { font-size:.68em; font-weight:700; color:var(--text-muted); }
 .gym-modo-tipo-dia .gym-chip { box-sizing:border-box; max-width:100%; white-space:normal; overflow-wrap:anywhere;
-  background:#2a2e35; border-color:#454a54; color:#aeb4bf; opacity:1; }
+  padding:4px 6px; background:#252b30; border-color:#3a4045; color:#aeb4bf; opacity:1; }
 .gym-cal-tipo-dia { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-width:0; margin:4px 0 8px; }
 .gym-cal-tipo-dia-titulo { margin-right:2px; font-size:.72em; font-weight:700; color:var(--text-muted); }
 .gym-cal-tipo-dia .gym-chip { box-sizing:border-box; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
@@ -941,7 +948,7 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
 .gym-modo-reloj { box-sizing:border-box; height:44px; min-height:44px; padding:0 12px;
   display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:1em; font-weight:800;
   line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:default;
-  background:color-mix(in srgb,#F99624 22%,#1a1a1a); }
+  background:#3f382c; border:1.5px solid #F99624; }
 .gym-modo-reloj .gym-icono-nativo { flex:0 0 1.05em; width:1.05em; height:1.05em; vertical-align:baseline; }
 .gym-modo-reloj .gym-icono-nativo svg { width:1.05em; height:1.05em; display:block; }
 .gym-btn-anadir0 { width: 100%; height:44px; min-height:44px; font-size: 1.05em; margin-top: 16px; }
