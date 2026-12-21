@@ -1392,3 +1392,19 @@ button .gym-icono-nativo,
 .gym-modo-paso.especial.mixto {
     background:repeating-linear-gradient(135deg,#3498db 0 3px,transparent 3px 5px);
 }
+
+/* Botones de la sesión guiada: cada uno con 3 tonos (borde, relleno, texto/icono). */
+.gym-modo .gym-btn-g, .gym-modo .gym-modo-tipo-opcion, .gym-modo .gym-timer-serie-control,
+.gym-modo .gym-modo-descanso-btn {
+  border-color:#3d424a; background:#2d3036; color:#e4e6ea; box-shadow:none; }
+.gym-modo .gym-btn-g:hover:not(:disabled), .gym-modo .gym-modo-tipo-opcion:hover,
+.gym-modo .gym-modo-descanso-btn:hover { filter:brightness(1.15); }
+.gym-modo .gym-btn-g .gym-icono-nativo { color:currentColor; }
+.gym-modo .gym-btn-g.gym-btn-siguiente { border-color:#F99624; background:#2d3036; color:#fff; }
+.gym-modo .gym-btn-g.primario { border-color:#F99624; background:color-mix(in srgb,#F99624 20%,#1e2024); color:#ffb255; }
+.gym-modo .gym-modo-set .cierre > .gym-btn-g.primario { border-color:#ffb04d; background:#F99624; color:#1a1206; }
+.gym-modo .gym-btn-g.verde { border-color:#5ee89a; background:#2ecc71; color:#0d2a18; }
+.gym-modo .gym-btn-g.pausa { border-color:#e74c3c; background:color-mix(in srgb,#e74c3c 22%,#1e2024); color:#ff6b5b; }
+.gym-modo .gym-modo-tipo-opcion.actual { border-color:#F99624; color:#F99624; }
+.gym-modo .gym-modo-descanso-btn { color:#aeb4bf; }
+.gym-modo .gym-btn-g.gym-modo-reloj { border-color:#F99624; background:#3f382c; color:#fff; }

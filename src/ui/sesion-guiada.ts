@@ -2282,7 +2282,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         const r = await pedirTexto(`📝 Nota — ${ej.nombre}`, ej.notas || "");
         if (r !== null) { ej.notas = r.trim(); void guardarProgreso(); pintarEjercicio(); }
     };
-    const bSiguiente = el("button", "gym-btn-g", "▶ Siguiente"); bSiguiente.type = "button";
+    const bSiguiente = el("button", "gym-btn-g gym-btn-siguiente", "▶ Siguiente"); bSiguiente.type = "button";
     bSiguiente.onclick = () => {
         if (iniciada && defs[idx]?.objetivo.tipoBloqueEspecial && !defs[idx].series.length) return;
         deslizarPor(1);
