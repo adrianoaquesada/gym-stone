@@ -2084,8 +2084,8 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                         : "Completar esta serie";
                     bOk.disabled = !esActual || !iniciada || pausado || enDescansoPend || cicloActivo || holdAjeno;
                     bOk.onclick = () => completarSerie(i);
-                    cierreF.appendChild(bOk);
-                    cierreF.appendChild(bSaltar);
+                    // Solo la serie actual muestra acciones; el hueco se conserva para mantener la alineación.
+                    if (esActual) cierreF.append(bOk, bSaltar);
                     if (cronometradaConPeso && iR && iP && iD) {
                         const grupo = el("div", "display:flex;gap:4px;min-width:0;");
                         grupo.append(conUnidad(iR, "reps"), conUnidad(iP, pesoActual()));
@@ -2123,7 +2123,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
                         fila.appendChild(el("div", "font-size:.92em;opacity:.85;", `⏱ ${trabF} s de trabajo`));
                         fila.appendChild(el("div", "font-size:.92em;opacity:.85;", restoF));
                     }
-                    cierreF.appendChild(bSaltar);
+                    if (esActual) cierreF.appendChild(bSaltar);
                 }
                 fila.appendChild(cierreF);
 
