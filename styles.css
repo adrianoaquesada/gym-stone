@@ -464,8 +464,7 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
   border-radius:6px; background:var(--background-secondary); color:var(--text-muted);
   font-size:.72em; font-weight:700; }
 .gym-modo-tipo-btn:hover, .gym-modo-tipo-btn[aria-expanded="true"] { border-color:#F99624; color:#F99624; }
-.gym-modo-set .gym-modo-tipo-btn,
-.gym-modo-set.saltada .gym-modo-set-tipo {
+.gym-modo-set .gym-modo-tipo-btn {
   border-color:color-mix(in srgb,#F99624 55%,transparent); background:color-mix(in srgb,#F99624 18%,var(--background-secondary)); color:#F99624; }
 .gym-modo-set.hecha .gym-modo-set-tipo {
   border-color:color-mix(in srgb,#2ecc71 55%,transparent); background:color-mix(in srgb,#2ecc71 18%,var(--background-secondary)); color:#2ecc71; }
@@ -502,7 +501,7 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
 .gym-modo-set.especial.hecha { background:color-mix(in srgb,#3498db 8%,var(--background-secondary));
   box-shadow:inset 0 0 0 1px color-mix(in srgb,#3498db 24%,transparent); }
 .gym-modo-set.especial.saltada { opacity:.8;
-  background:color-mix(in srgb,#3498db 8%,var(--background-secondary)); }
+  background:color-mix(in srgb, var(--text-muted) 10%, var(--background-secondary)); }
 .gym-modo-set.especial .gym-modo-set-especial-tipo { border-color:#3498db;
   background:color-mix(in srgb,#3498db 16%,var(--background-secondary)); color:#3498db; }
 .gym-modo-set.especial .gym-modo-bloque-tiempo { min-width:0; text-align:left; overflow-wrap:anywhere; }
@@ -534,8 +533,8 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
   border:1px dashed color-mix(in srgb, #F99624 50%, transparent); }
 .gym-modo-set.hecha { background:color-mix(in srgb, #2ecc71 8%, var(--background-secondary));
   box-shadow:inset 0 0 0 1px color-mix(in srgb, #2ecc71 24%, transparent); }
-.gym-modo-set.saltada { opacity:.8; background:color-mix(in srgb, #F99624 8%, var(--background-secondary));
-  box-shadow:inset 0 0 0 1px color-mix(in srgb, #F99624 24%, transparent); }
+.gym-modo-set.saltada { opacity:.8; background:color-mix(in srgb, var(--text-muted) 10%, var(--background-secondary));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 28%, transparent); }
 .gym-recorde-chip { display:inline-flex; align-items:center; gap:3px; margin:3px 4px 0 0; padding:2px 6px;
   border:1px solid color-mix(in srgb, #F4C542 42%, transparent); border-radius:999px;
   background:color-mix(in srgb, #F4C542 12%, var(--background-secondary)); color:var(--text-normal);
@@ -1418,3 +1417,5 @@ button .gym-icono-nativo,
 .gym-resumen-pie > div { display:flex; flex-wrap:wrap; gap:8px; }
 /* Si alguna serie muestra el botón de logros, todas reservan el mismo ancho para que reps/peso queden alineados. */
 .gym-modo-cuerpo:has(.gym-modo-logros-btn) .gym-modo-set .cierre { min-width:114px; }
+.gym-modo-set.saltada .gym-modo-set-tipo { border-color:color-mix(in srgb,var(--text-muted) 45%,transparent);
+  background:color-mix(in srgb,var(--text-muted) 16%,var(--background-secondary)); color:var(--text-muted); }
