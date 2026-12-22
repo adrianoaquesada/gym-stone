@@ -2280,16 +2280,21 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         bSiguiente.disabled = idx >= defs.length - 1;
     };
 
-    const bVolver = el("button", "gym-btn-g", "◀ Volver"); bVolver.type = "button";
+    const bVolver = el("button", "gym-btn-g", "◀"); bVolver.type = "button";
     bVolver.title = "Volver al ejercicio anterior";
+    bVolver.setAttribute("aria-label", bVolver.title);
     bVolver.onclick = () => deslizarPor(-1);
-    const bNota = el("button", "gym-btn-g", "📝 Nota"); bNota.type = "button";
+    const bNota = el("button", "gym-btn-g", "📝"); bNota.type = "button";
+    bNota.title = "Nota";
+    bNota.setAttribute("aria-label", bNota.title);
     bNota.onclick = async () => {
         const ej = defs[idx];
         const r = await pedirTexto(`📝 Nota — ${ej.nombre}`, ej.notas || "");
         if (r !== null) { ej.notas = r.trim(); void guardarProgreso(); pintarEjercicio(); }
     };
-    const bSiguiente = el("button", "gym-btn-g gym-btn-siguiente", "▶ Siguiente"); bSiguiente.type = "button";
+    const bSiguiente = el("button", "gym-btn-g gym-btn-siguiente", "▶"); bSiguiente.type = "button";
+    bSiguiente.title = "Siguiente ejercicio";
+    bSiguiente.setAttribute("aria-label", bSiguiente.title);
     bSiguiente.onclick = () => {
         if (iniciada && defs[idx]?.objetivo.tipoBloqueEspecial && !defs[idx].series.length) return;
         deslizarPor(1);
