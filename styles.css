@@ -1416,3 +1416,5 @@ button .gym-icono-nativo,
 .gym-resumen-pie { flex:0 0 auto; padding:12px 18px; border-top:1px solid var(--background-modifier-border);
   background:var(--background-primary); }
 .gym-resumen-pie > div { display:flex; flex-wrap:wrap; gap:8px; }
+/* Si alguna serie muestra el botón de logros, todas reservan el mismo ancho para que reps/peso queden alineados. */
+.gym-modo-cuerpo:has(.gym-modo-logros-btn) .gym-modo-set .cierre { min-width:114px; }
