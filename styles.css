@@ -337,7 +337,7 @@ table.gym-tabla td { border-bottom:1px solid var(--background-modifier-border); 
 .gym-modo-accion { display:flex; gap:8px; padding:8px 12px 0;
   border-top:1px solid var(--background-modifier-border); }
 
-.gym-modo-pie { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 12px 10px; }
+.gym-modo-pie { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:8px 12px 10px; }
 .gym-btn-g { box-sizing:border-box; height:44px; min-height:44px; border-radius:12px; font-size:.95em; font-weight:700; cursor:pointer; padding:6px 10px;
   border:1px solid var(--background-modifier-border); background:var(--background-secondary); color:var(--text-normal); }
 .gym-btn-g.primario { background:#F99624; border-color:#F99624; color:#101010; }
@@ -959,7 +959,9 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
 .gym-btn-accion { flex: 1 1 auto; min-height: 60px; font-size: 1.02em; }
 .gym-modo-acciones-series > .gym-btn-g,
 .gym-modo-accion > .gym-btn-accion,
-.gym-modo-pie > .gym-btn-g { box-sizing:border-box; height:44px; min-height:44px; padding:6px 10px; }
+.gym-modo-pie > .gym-btn-g { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:3px; min-width:0; height:54px; min-height:54px; padding:4px 2px; font-size:.75em; line-height:1.1;
+  text-align:center; white-space:normal; overflow-wrap:anywhere; }
 
 .gym-slide { transition: transform .18s ease, opacity .18s ease; }
 .gym-slide-sin { transition: none; }
