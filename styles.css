@@ -1423,3 +1423,6 @@ button .gym-icono-nativo,
 @supports (field-sizing:content) {
   .gym-modo-set .gym-modo-campo > input { field-sizing:content; flex:0 1 auto; width:auto; min-width:1ch; max-width:100%; }
 }
+/* El reloj global es solo informativo: sin efectos al pasar el ratón o pulsar. */
+.gym-modo .gym-btn-g.gym-modo-reloj:hover, .gym-modo .gym-btn-g.gym-modo-reloj:active, .gym-modo .gym-btn-g.gym-modo-reloj:focus {
+  filter:none; transform:none; border-color:#F99624; background:#3f382c; color:#fff; box-shadow:none; cursor:default; }
