@@ -2372,7 +2372,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         toast(`⏭ ${ej.nombre}: sin registrar`);
         void siguiente();
     };
-    [bVolver, bSiguiente, bNota, bSaltar].forEach(b => pie.appendChild(b));
+    [bVolver, bNota, bSiguiente, bSaltar].forEach(b => pie.appendChild(b));
 
     let animando = false;
     let destinoEnCurso: number | null = null;
