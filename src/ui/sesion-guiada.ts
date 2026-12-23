@@ -722,7 +722,8 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     const construirCajaDescanso = (): void => {
         if (!descanso) return;
         cajaDescanso = el("div", "gym-descanso gym-descanso-compacto");
-        const ondas = ondasDe.get(descanso) ?? fondoOndas();
+        const ondas = ondasDe.get(descanso)
+            ?? fondoOndas(Boolean(doc.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches));
         ondasDe.set(descanso, ondas);
         cajaDescanso.style.setProperty("--gym-ondas", ondas);
         tDescanso = el("div", "t");
