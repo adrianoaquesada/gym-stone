@@ -766,11 +766,6 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         };
         fDesc.append(anillo, tituloDescanso, btnPausa, bMenos, bMas, bSaltar);
         cajaDescanso.appendChild(fDesc);
-
-        if (descanso.ej !== idx) {
-            cajaDescanso.appendChild(el("div", "gym-descanso-propietario",
-                `de «${defs[descanso.ej].nombre}» — aquí solo miras`));
-        }
         pintarDescanso();
     };
 
@@ -1457,6 +1452,9 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
 
     const pintarEjercicio = () => {
         const ej = defs[idx];
+        // Los ejercicios posteriores al que está en marcha se atenúan: ahí solo se mira.
+        const enMarcha = descanso?.ej ?? hold?.ej ?? ciclo?.ej ?? indiceEjercicioPendiente();
+        cuerpo.classList.toggle("solo-mirando", iniciada && enMarcha >= 0 && idx > enMarcha);
         const puedeRestaurar = Boolean(ej?.series.some(esSaltada));
         bSaltar.classList.toggle("gym-modo-saltar-confirmable", !puedeRestaurar);
         bSaltar.classList.toggle("gym-salto-confirmando", confirmarSaltarEjercicio && !puedeRestaurar);
@@ -1858,7 +1856,6 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
             }
             cajaCiclo.appendChild(controlC);
             if (!cicloPropio) {
-                cajaCiclo.appendChild(el("div", "gym-ciclo-ajeno-texto", `de «${cEj.nombre}» · aquí solo miras`));
                 zonaTemporizador.appendChild(cajaCiclo);
             }
             pintarCiclo();

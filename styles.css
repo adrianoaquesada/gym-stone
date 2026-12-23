@@ -325,7 +325,6 @@ table.gym-tabla td { border-bottom:1px solid var(--background-modifier-border); 
 .gym-descanso-compacto .t { font-size:1.9em; line-height:1; }
 .gym-descanso-barra { height:5px; margin:5px 0 0; overflow:hidden; border-radius:4px;
   background:var(--background-secondary); }
-.gym-descanso-propietario { margin-top:4px; text-align:center; font-size:.72em; opacity:.7; }
 .gym-modo-accion { display:flex; gap:8px; padding:8px 12px 0;
   border-top:1px solid var(--background-modifier-border); }
 
@@ -425,9 +424,6 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
     border-color:#e74c3c; background:#e74c3c; color:#fff;
 }
 .gym-ciclo-inline.ajeno { grid-column:auto; }
-.gym-ciclo-ajeno-texto {
-    grid-column:1 / -1; color:var(--text-muted); font-size:.74em; overflow-wrap:anywhere;
-}
 .gym-modo-set { box-sizing:border-box; display:grid; grid-template-columns:58px minmax(0,1fr) minmax(0,1fr) auto;
   gap:8px; align-items:center; margin-bottom:8px; padding:4px; border:1px solid transparent; border-radius:12px; }
 .gym-modo-set-peso { min-width:0; font-size:.95em; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -1426,4 +1422,7 @@ button .gym-icono-nativo,
 .theme-dark .gym-descanso-compacto:not(.pausado):not(.listo) .gym-descanso-anillo .t { color:#fff; }
 .gym-descanso.pausado .gym-descanso-anillo circle.avance { stroke:#e74c3c; }
 .gym-descanso.listo .gym-descanso-anillo circle.fondo { stroke:#2ecc71; }
+
+/* Ejercicio posterior al que está en marcha: área central ligeramente atenuada. */
+.gym-modo-cuerpo.solo-mirando { filter:brightness(.7) saturate(.8); }
 
