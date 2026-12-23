@@ -739,7 +739,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         arcoDescanso = circulo("avance");
         anillo.append(svg, tDescanso);
         const fDesc = el("div", "gym-descanso-controles");
-        const tituloDescanso = el("div", "gym-et", "⏳ Descanso");
+        const tituloDescanso = el("div", "gym-et", "Descanso");
         const bMenos = el("button", "gym-btn-g", "−15 s"); bMenos.type = "button";
         bMenos.title = "Restar 15 segundos al descanso";
         if ((descanso?.restanteMs ?? 0) <= 0) bMenos.disabled = true;

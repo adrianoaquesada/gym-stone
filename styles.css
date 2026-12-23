@@ -319,9 +319,9 @@ table.gym-tabla td { border-bottom:1px solid var(--background-modifier-border); 
 .gym-modo-accion.descansando .gym-descanso { width:100%; margin:0; }
 .gym-descanso-compacto { padding:6px 8px; }
 .gym-descanso-controles { display:grid; grid-template-columns:auto repeat(4,minmax(0,1fr)); align-items:center; gap:4px 6px; }
-.gym-descanso-controles > .gym-descanso-anillo { grid-column:1; grid-row:1 / span 2; margin-right:4px; }
-.gym-descanso-controles > .gym-et { grid-column:2 / -1; grid-row:1; margin:0; text-align:left; white-space:nowrap; }
-.gym-descanso-controles > .gym-btn-g { grid-row:2; width:100%; min-width:0; min-height:44px; padding:6px 5px; white-space:nowrap; }
+.gym-descanso-controles > .gym-descanso-anillo { grid-column:1; grid-row:2; align-self:center; margin-right:4px; }
+.gym-descanso-controles > .gym-et { grid-column:2 / -1; grid-row:1; margin:0; text-align:left; white-space:nowrap; color:#F99624; opacity:1; }
+.gym-descanso-controles > .gym-btn-g { grid-row:2; align-self:center; margin:0; width:100%; min-width:0; min-height:44px; padding:6px 5px; white-space:nowrap; }
 .gym-descanso-compacto .t { font-size:1.9em; line-height:1; }
 .gym-descanso-barra { height:5px; margin:5px 0 0; overflow:hidden; border-radius:4px;
   background:var(--background-secondary); }
