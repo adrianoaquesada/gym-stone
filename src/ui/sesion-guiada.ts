@@ -688,7 +688,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     let tipoPlanAbierto = false;
     let logrosAbiertos: number | null = null;
     let cajaDescanso: HTMLDivElement | null = null, tDescanso: HTMLDivElement | null = null;
-    let barraDescanso: HTMLDivElement | null = null;
+    let arcoDescanso: SVGCircleElement | null = null;
     let btnAccion: HTMLButtonElement | null = null;
 
     let cajaCiclo: HTMLDivElement | null = null, tCiclo: HTMLDivElement | null = null;
@@ -704,14 +704,15 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
 
     const pintarDescanso = () => {
 
-        if (!cajaDescanso || !tDescanso || !barraDescanso) return;
+        if (!cajaDescanso || !tDescanso || !arcoDescanso) return;
         const seg = Math.ceil((descanso?.restanteMs ?? 0) / 1000);
         const listo = descanso && descanso.restanteMs <= 0;
         cajaDescanso.classList.toggle("listo", Boolean(listo));
         cajaDescanso.classList.toggle("pausado", pausado && !listo);
         tDescanso.textContent = listo ? "¡Listo!" : `${Math.floor(seg / 60)}:${dos(seg % 60)}`;
         const pct = descanso && descanso.totalMs > 0 ? Math.max(0, Math.min(100, descanso.restanteMs / descanso.totalMs * 100)) : 0;
-        barraDescanso.style.width = pct.toFixed(1) + "%";
+        // El círculo declara pathLength=100, así que el trazo se expresa directamente en porcentaje.
+        arcoDescanso.setAttribute("stroke-dasharray", `${pct.toFixed(1)} 100`);
     };
 
     /** Crea la caja de descanso (con su Pausa, ±15 s y Saltar). La usan los ejercicios y los bloques de calentamiento/estiramiento. */
@@ -719,13 +720,28 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         if (!descanso) return;
         cajaDescanso = el("div", "gym-descanso gym-descanso-compacto");
         tDescanso = el("div", "t");
-        const barraDescansoWrap = el("div", "gym-descanso-barra");
-        barraDescanso = el("div", `height:100%;width:100%;background:${CONFIG.NARANJA};`);
-        barraDescansoWrap.appendChild(barraDescanso);
+        const anillo = el("div", "gym-descanso-anillo");
+        const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 80 80");
+        svg.setAttribute("aria-hidden", "true");
+        const circulo = (clase: string): SVGCircleElement => {
+            const c = doc.createElementNS("http://www.w3.org/2000/svg", "circle");
+            c.setAttribute("class", clase);
+            c.setAttribute("cx", "40");
+            c.setAttribute("cy", "40");
+            c.setAttribute("r", "36");
+            c.setAttribute("pathLength", "100");
+            c.setAttribute("transform", "rotate(-90 40 40)");
+            svg.appendChild(c);
+            return c;
+        };
+        circulo("fondo");
+        arcoDescanso = circulo("avance");
+        anillo.append(svg, tDescanso);
         const fDesc = el("div", "gym-descanso-controles");
         const tituloDescanso = el("div", "gym-et", "⏳ Descanso");
         const centroDescanso = el("div", "gym-descanso-centro");
-        centroDescanso.append(tituloDescanso, tDescanso);
+        centroDescanso.append(tituloDescanso, anillo);
         const bMenos = el("button", "gym-btn-g", "−15 s"); bMenos.type = "button";
         bMenos.title = "Restar 15 segundos al descanso";
         if ((descanso?.restanteMs ?? 0) <= 0) bMenos.disabled = true;
@@ -753,7 +769,6 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         fDesc.appendChild(btnPausa);
         fDesc.append(bMenos, centroDescanso, bMas, bSaltar);
         cajaDescanso.appendChild(fDesc);
-        cajaDescanso.appendChild(barraDescansoWrap);
 
         if (descanso.ej !== idx) {
             cajaDescanso.appendChild(el("div", "gym-descanso-propietario",
@@ -1603,7 +1618,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
             }
             btnAccion.type = "button";
             barraAccion.replaceChildren();
-            cajaDescanso = null; tDescanso = null; barraDescanso = null;
+            cajaDescanso = null; tDescanso = null; arcoDescanso = null;
             if (descanso) construirCajaDescanso();
             if (descanso && cajaDescanso) {
                 // Descanso en curso del ejercicio anterior: se sigue viendo (y pausando) aquí.
@@ -1786,7 +1801,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
 
         const zonaTemporizador = el("div", "gym-modo-temporizador");
 
-        cajaDescanso = null; tDescanso = null; barraDescanso = null;
+        cajaDescanso = null; tDescanso = null; arcoDescanso = null;
         cajaCiclo = null; tCiclo = null; barraCiclo = null;
         cajaHold = null; tHold = null; valorHold = null; barraHold = null; diferenciaHold = null;
         if (descanso) {

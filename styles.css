@@ -1427,3 +1427,16 @@ button .gym-icono-nativo,
 /* El reloj global es solo informativo: sin efectos al pasar el ratón o pulsar. */
 .gym-modo .gym-btn-g.gym-modo-reloj:hover, .gym-modo .gym-btn-g.gym-modo-reloj:active, .gym-modo .gym-btn-g.gym-modo-reloj:focus {
   filter:none; transform:none; border-color:#F99624; background:#3f382c; color:#fff; box-shadow:none; cursor:default; }
+
+/* Tarjeta de descanso: progreso circular con el tiempo dentro (título encima del anillo). */
+.gym-descanso-compacto .gym-descanso-centro { flex-direction:column; gap:4px; height:auto; }
+.gym-descanso-compacto .gym-descanso-centro .gym-et { position:static; }
+.gym-descanso-anillo { position:relative; width:76px; height:76px; }
+.gym-descanso-anillo svg { display:block; width:100%; height:100%; }
+.gym-descanso-anillo circle { fill:none; stroke-width:5; }
+.gym-descanso-anillo circle.fondo { stroke:color-mix(in srgb,#F99624 18%,var(--background-secondary)); }
+.gym-descanso-anillo circle.avance { stroke:#F99624; stroke-linecap:round; }
+.gym-descanso-compacto .gym-descanso-anillo .t { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:1.35em; }
+.gym-descanso.pausado .gym-descanso-anillo circle.avance { stroke:#e74c3c; }
+.gym-descanso.listo .gym-descanso-anillo circle.fondo { stroke:#2ecc71; }
+
