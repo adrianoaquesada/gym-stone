@@ -318,18 +318,10 @@ table.gym-tabla td { border-bottom:1px solid var(--background-modifier-border); 
 .gym-modo-accion.descansando { flex-direction:column; }
 .gym-modo-accion.descansando .gym-descanso { width:100%; margin:0; }
 .gym-descanso-compacto { padding:6px 8px; }
-.gym-descanso-controles { display:grid; grid-template-columns:minmax(0,1fr) 52px minmax(72px,auto) 52px minmax(0,1fr);
-  align-items:center; gap:8px; }
-.gym-descanso-controles > .gym-btn-g { min-width:0; min-height:44px; padding:6px 5px; white-space:nowrap; }
-.gym-descanso-controles > .gym-btn-g:first-child { justify-self:start; }
-.gym-descanso-controles > .gym-btn-g:nth-child(2),
-.gym-descanso-controles > .gym-btn-g:nth-child(4) { width:44px; }
-.gym-descanso-controles > .gym-btn-g:last-child { justify-self:end; }
-.gym-descanso-centro { position:relative; grid-column:3; grid-row:1; display:flex; align-items:center;
-  justify-content:center; height:44px; min-width:0; text-align:center; }
-.gym-descanso-centro .gym-et { position:absolute; right:0; bottom:calc(100% - 5px); left:0;
-  display:flex; align-items:center; justify-content:center; gap:4px; margin:0; white-space:nowrap;
-  text-align:center; }
+.gym-descanso-controles { display:grid; grid-template-columns:auto repeat(4,minmax(0,1fr)); align-items:center; gap:4px 6px; }
+.gym-descanso-controles > .gym-descanso-anillo { grid-column:1; grid-row:1 / span 2; margin-right:4px; }
+.gym-descanso-controles > .gym-et { grid-column:2 / -1; grid-row:1; margin:0; text-align:left; white-space:nowrap; }
+.gym-descanso-controles > .gym-btn-g { grid-row:2; width:100%; min-width:0; min-height:44px; padding:6px 5px; white-space:nowrap; }
 .gym-descanso-compacto .t { font-size:1.9em; line-height:1; }
 .gym-descanso-barra { height:5px; margin:5px 0 0; overflow:hidden; border-radius:4px;
   background:var(--background-secondary); }
@@ -590,18 +582,13 @@ button.gym-btn-g.gym-modo-saltar-confirmable.gym-salto-confirmando:not(:disabled
   .gym-modo-progreso { align-items:flex-start; flex-direction:column; gap:4px; }
   .gym-modo-progreso > .gym-et { text-align:left; }
   .gym-modo-pasos { justify-content:flex-start; width:auto; }
-  .gym-descanso-controles { grid-template-columns:minmax(0,1fr) 44px minmax(64px,auto) 44px minmax(0,1fr); gap:4px; }
   .gym-descanso-controles > .gym-btn-g { height:44px; min-height:44px; padding:5px 3px; font-size:.78em; }
-  .gym-descanso-controles > .gym-btn-g:nth-child(2),
-  .gym-descanso-controles > .gym-btn-g:nth-child(4) { width:44px; }
-  .gym-descanso-centro { height:44px; }
-  .gym-descanso-compacto .t { font-size:1.6em; }
 }
 @media (max-width: 420px) {
   .gym-descanso-controles > .gym-btn-descanso-pausa,
   .gym-descanso-controles > .gym-btn-descanso-saltar {
     box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
-    width:44px; min-width:44px; height:44px; min-height:44px; padding:0; font-size:0;
+    height:44px; min-height:44px; padding:0; font-size:0;
   }
   .gym-descanso-controles > .gym-btn-descanso-pausa .gym-icono-nativo,
   .gym-descanso-controles > .gym-btn-descanso-saltar .gym-icono-nativo { font-size:1rem; }
@@ -1428,15 +1415,15 @@ button .gym-icono-nativo,
 .gym-modo .gym-btn-g.gym-modo-reloj:hover, .gym-modo .gym-btn-g.gym-modo-reloj:active, .gym-modo .gym-btn-g.gym-modo-reloj:focus {
   filter:none; transform:none; border-color:#F99624; background:#3f382c; color:#fff; box-shadow:none; cursor:default; }
 
-/* Tarjeta de descanso: progreso circular con el tiempo dentro (título encima del anillo). */
-.gym-descanso-compacto .gym-descanso-centro { flex-direction:column; gap:4px; height:auto; }
-.gym-descanso-compacto .gym-descanso-centro .gym-et { position:static; }
-.gym-descanso-anillo { position:relative; width:76px; height:76px; }
+/* Tarjeta de descanso: anillo pequeño a la izquierda con el tiempo dentro. */
+.gym-descanso-anillo { position:relative; width:52px; height:52px; }
 .gym-descanso-anillo svg { display:block; width:100%; height:100%; }
-.gym-descanso-anillo circle { fill:none; stroke-width:5; }
+.gym-descanso-anillo circle { fill:none; stroke-width:6; }
 .gym-descanso-anillo circle.fondo { stroke:color-mix(in srgb,#F99624 18%,var(--background-secondary)); }
 .gym-descanso-anillo circle.avance { stroke:#F99624; stroke-linecap:round; }
-.gym-descanso-compacto .gym-descanso-anillo .t { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:1.35em; }
+.gym-descanso-compacto .gym-descanso-anillo .t { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:.9em; }
+.gym-descanso-compacto:not(.pausado):not(.listo) .gym-descanso-anillo .t { color:var(--text-normal); }
+.theme-dark .gym-descanso-compacto:not(.pausado):not(.listo) .gym-descanso-anillo .t { color:#fff; }
 .gym-descanso.pausado .gym-descanso-anillo circle.avance { stroke:#e74c3c; }
 .gym-descanso.listo .gym-descanso-anillo circle.fondo { stroke:#2ecc71; }
 

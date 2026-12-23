@@ -740,8 +740,6 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         anillo.append(svg, tDescanso);
         const fDesc = el("div", "gym-descanso-controles");
         const tituloDescanso = el("div", "gym-et", "⏳ Descanso");
-        const centroDescanso = el("div", "gym-descanso-centro");
-        centroDescanso.append(tituloDescanso, anillo);
         const bMenos = el("button", "gym-btn-g", "−15 s"); bMenos.type = "button";
         bMenos.title = "Restar 15 segundos al descanso";
         if ((descanso?.restanteMs ?? 0) <= 0) bMenos.disabled = true;
@@ -766,8 +764,7 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
         bSaltar.onclick = () => {
             finalizarDescanso(descanso?.ej ?? -1);
         };
-        fDesc.appendChild(btnPausa);
-        fDesc.append(bMenos, centroDescanso, bMas, bSaltar);
+        fDesc.append(anillo, tituloDescanso, btnPausa, bMenos, bMas, bSaltar);
         cajaDescanso.appendChild(fDesc);
 
         if (descanso.ej !== idx) {
