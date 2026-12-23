@@ -20,6 +20,7 @@ import {
     prepararAudio, reiniciarCuentaAtras, sonarCuentaAtras, sonarDescanso, sonarTemporizador, vibrar,
 } from "./sonido";
 import type { Pintar } from "./pintar";
+import { fondoOndas } from "./ondas-descanso";
 
 const sesionesAbiertas = new Set<() => void>();
 let retomarSesionMinimizada: (() => void) | null = null;
@@ -689,6 +690,8 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     let logrosAbiertos: number | null = null;
     let cajaDescanso: HTMLDivElement | null = null, tDescanso: HTMLDivElement | null = null;
     let arcoDescanso: SVGCircleElement | null = null;
+    /** Cada descanso conserva sus ondas aunque la tarjeta se vuelva a construir. */
+    const ondasDe = new WeakMap<object, string>();
     let btnAccion: HTMLButtonElement | null = null;
 
     let cajaCiclo: HTMLDivElement | null = null, tCiclo: HTMLDivElement | null = null;
@@ -719,6 +722,9 @@ const crearModoSesion = async (rutina: Rutina, diaId: string | null, pintar: Pin
     const construirCajaDescanso = (): void => {
         if (!descanso) return;
         cajaDescanso = el("div", "gym-descanso gym-descanso-compacto");
+        const ondas = ondasDe.get(descanso) ?? fondoOndas();
+        ondasDe.set(descanso, ondas);
+        cajaDescanso.style.setProperty("--gym-ondas", ondas);
         tDescanso = el("div", "t");
         const anillo = el("div", "gym-descanso-anillo");
         const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
