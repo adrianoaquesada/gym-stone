@@ -1412,12 +1412,12 @@ button .gym-icono-nativo,
   filter:none; transform:none; border-color:#F99624; background:#3f382c; color:#fff; box-shadow:none; cursor:default; }
 
 /* Tarjeta de descanso: anillo pequeño a la izquierda con el tiempo dentro. */
-.gym-descanso-anillo { position:relative; width:52px; height:52px; }
+.gym-descanso-anillo { position:relative; width:62px; height:62px; }
 .gym-descanso-anillo svg { display:block; width:100%; height:100%; }
 .gym-descanso-anillo circle { fill:none; stroke-width:6; }
 .gym-descanso-anillo circle.fondo { stroke:color-mix(in srgb,#F99624 18%,var(--background-secondary)); }
 .gym-descanso-anillo circle.avance { stroke:#F99624; stroke-linecap:round; }
-.gym-descanso-compacto .gym-descanso-anillo .t { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:.9em; }
+.gym-descanso-compacto .gym-descanso-anillo .t { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:1em; }
 .gym-descanso-compacto:not(.pausado):not(.listo) .gym-descanso-anillo .t { color:var(--text-normal); }
 .theme-dark .gym-descanso-compacto:not(.pausado):not(.listo) .gym-descanso-anillo .t { color:#fff; }
 .gym-descanso.pausado .gym-descanso-anillo circle.avance { stroke:#e74c3c; }
@@ -1425,4 +1425,9 @@ button .gym-icono-nativo,
 
 /* Ejercicio posterior al que está en marcha: área central ligeramente atenuada. */
 .gym-modo-cuerpo.solo-mirando { filter:brightness(.7) saturate(.8); }
+
+/* −15 s / +15 s algo más pequeños que Pausa y Saltar. */
+.gym-modo .gym-descanso-compacto .gym-descanso-controles { grid-template-columns:auto minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1fr); }
+.gym-modo .gym-descanso-controles > .gym-btn-g:nth-child(4),
+.gym-modo .gym-descanso-controles > .gym-btn-g:nth-child(5) { height:36px; min-height:36px; padding:2px; font-size:.76em; border-radius:9px; }
 
