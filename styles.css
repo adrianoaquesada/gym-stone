@@ -321,8 +321,9 @@ table.gym-tabla td { border-bottom:1px solid var(--background-modifier-border); 
 .gym-descanso-controles { display:grid; grid-template-columns:auto repeat(4,minmax(0,1fr)); align-items:center; gap:4px 6px; }
 .gym-descanso-controles > .gym-descanso-anillo { grid-column:1; grid-row:1; align-self:center; margin-right:4px; }
 /* El título no ocupa fila propia: va en el hueco que queda sobre Pausa/Reanudar. */
-.gym-descanso-controles > .gym-et { grid-column:2; grid-row:1; align-self:start; justify-self:center; margin:-4px 0 0; line-height:1; font-size:.68em; white-space:nowrap; color:#F99624; opacity:1; pointer-events:none; }
+.gym-descanso-controles > .gym-et { grid-column:2; grid-row:1; align-self:start; justify-self:start; margin:-4px 0 0; line-height:1; font-size:.68em; white-space:nowrap; color:#F99624; opacity:1; pointer-events:none; }
 .gym-descanso-controles > .gym-btn-descanso-pausa { grid-column:2; }
+.gym-descanso.pausado .gym-descanso-controles > .gym-et { color:#e74c3c; }
 .gym-descanso-controles > .gym-btn-g { grid-row:1; align-self:center; margin:0; width:100%; min-width:0; min-height:44px; padding:6px 5px; white-space:nowrap; }
 .gym-descanso-compacto .t { font-size:1.9em; line-height:1; }
 .gym-descanso-barra { height:5px; margin:5px 0 0; overflow:hidden; border-radius:4px;
