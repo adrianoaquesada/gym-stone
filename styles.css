@@ -1429,14 +1429,6 @@ button .gym-icono-nativo,
 /* Ejercicio posterior al que está en marcha: área central ligeramente atenuada. */
 .gym-modo-cuerpo.solo-mirando { filter:brightness(.7) saturate(.8); }
 
-/* Descanso en marcha: líneas onduladas (ui/ondas-descanso.ts) que avanzan hacia la izquierda. */
-.gym-modo .gym-descanso.gym-descanso-compacto:not(.pausado):not(.listo) {
-  background-image:var(--gym-ondas);
-  background-size:240px 100%,360px 100%,480px 100%; background-repeat:repeat-x;
-  animation:gym-ondas-descanso 12s linear infinite; }
-@keyframes gym-ondas-descanso { from { background-position:0 0,0 0,0 0; } to { background-position:-240px 0,-360px 0,-480px 0; } }
-@media (prefers-reduced-motion:reduce) { .gym-modo .gym-descanso.gym-descanso-compacto { animation:none !important; } }
-
 /* Obsidian 1.16 (interfaz nativa en teléfonos): su barra superior y la inferior se dibujan por
    encima de la página, así que la sesión y las ventanas dejan libre ese espacio. */
 body.is-phone.has-native-chrome .gym-modo,
