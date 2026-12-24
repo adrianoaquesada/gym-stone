@@ -1436,3 +1436,16 @@ button .gym-icono-nativo,
   animation:gym-ondas-descanso 12s linear infinite; }
 @keyframes gym-ondas-descanso { from { background-position:0 0,0 0,0 0; } to { background-position:-240px 0,-360px 0,-480px 0; } }
 @media (prefers-reduced-motion:reduce) { .gym-modo .gym-descanso.gym-descanso-compacto { animation:none !important; } }
+
+/* Obsidian 1.16 (interfaz nativa en teléfonos): su barra superior y la inferior se dibujan por
+   encima de la página, así que la sesión y las ventanas dejan libre ese espacio. */
+body.is-phone.has-native-chrome .gym-modo,
+body.is-phone.has-native-chrome .gym-modal,
+body.is-phone.has-native-chrome .gym-hoja-overlay {
+  box-sizing:border-box;
+  padding-top:calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--view-header-height, 56px));
+  padding-bottom:calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--navbar-height, 56px)); }
+body.is-phone.has-native-chrome .gym-modal-caja,
+body.is-phone.has-native-chrome .gym-hoja { max-height:100%; }
+body.is-phone.has-native-chrome .gym-sesion-restaurar {
+  bottom:calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--navbar-height, 56px) + 72px); }
