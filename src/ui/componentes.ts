@@ -514,10 +514,7 @@ export const selectorUnidad = (alCambiar?: (u: UnidadPeso) => void): HTMLElement
             b.setAttribute("aria-pressed", String(activo));
             b.style.cssText =
                 "box-sizing:border-box;min-width:54px;height:44px;min-height:44px;padding:6px 12px;border-radius:8px;cursor:pointer;" +
-                "font-size:.88em;font-weight:800;letter-spacing:.05em;" +
-                (activo
-                    ? `background:${CONFIG.NARANJA};border:1px solid ${CONFIG.NARANJA};color:#111;`
-                    : "background:var(--background-primary);border:1px solid var(--background-modifier-border);color:var(--text-normal);opacity:.72;");
+                "font-size:.88em;font-weight:800;letter-spacing:.05em;";
             b.onclick = () => {
                 if (!fijarUnidadPeso(u)) return;
                 pintar();

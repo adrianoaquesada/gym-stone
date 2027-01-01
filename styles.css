@@ -1443,121 +1443,25 @@ body.is-phone.has-native-chrome .gym-sesion-restaurar {
   bottom:calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--navbar-height, 56px) + 72px); }
 
 /* ===== Botones de toda la app: borde, relleno y texto, como en la sesión guiada =====
-   La sesión (.gym-modo) tiene sus propias reglas y queda fuera. Sin sombras ni halos. */
+   Alcanza a cualquier botón del plugin. Quedan fuera la sesión (.gym-modo), que tiene sus
+   propias reglas, y los controles de ajustes que dibuja Obsidian. Sin sombras ni halos. */
 body { --gym-bt-borde:var(--background-modifier-border); --gym-bt-fondo:var(--background-secondary); --gym-bt-texto:var(--text-normal);
   --gym-bt-naranja:color-mix(in srgb,#F99624 18%,var(--background-primary)); --gym-bt-naranja-texto:#9a5200;
   --gym-bt-rojo:color-mix(in srgb,#e74c3c 14%,var(--background-primary)); --gym-bt-rojo-texto:#b3261e; }
 body.theme-dark { --gym-bt-borde:#3d424a; --gym-bt-fondo:#2d3036; --gym-bt-texto:#e4e6ea;
   --gym-bt-naranja:color-mix(in srgb,#F99624 20%,#1e2024); --gym-bt-naranja-texto:#ffb255;
   --gym-bt-rojo:color-mix(in srgb,#e74c3c 22%,#1e2024); --gym-bt-rojo-texto:#ff6b5b; }
-body .gym-btn:not(.gym-btn-bloque-especial):not(.gym-modo *),
-body .gym-btn-g:not(.gym-modo *),
-body .gym-nav-btn:not(.gym-modo *),
-body button.gym-guardar:not(.gym-modo *),
-body button.gym-limpiar:not(.gym-modo *),
-body .gym-btn-icono:not(.gym-modo *),
-body button.gym-mini:not(.gym-modo *),
-body button.gym-borrar:not(.gym-modo *),
-body button.gym-hoja-x:not(.gym-modo *),
-body .gym-ajustes button:not(.gym-chip):not(.gym-modo *),
-body .gym-progresion-lista > button.gym-progresion-item:not(.gym-modo *),
-body button.gym-chip:not(.gym-modo *),
-body .gym-form button.gym-chip:not(.gym-modo *),
-body .gym-form button.gym-mini:not(.gym-modo *),
-body .gym-form button.gym-borrar:not(.gym-modo *),
-body .gym-ej-fila button.gym-borrar:not(.gym-modo *),
-body .gym-form .gym-fila-guardar button.gym-guardar:not(.gym-modo *),
-body .gym-form button.gym-limpiar:not(.gym-modo *) { border:1px solid var(--gym-bt-borde); background:var(--gym-bt-fondo); color:var(--gym-bt-texto); box-shadow:none; }
-body .gym-btn:not(.gym-btn-bloque-especial):not(.gym-modo *),
-body .gym-btn-g:not(.gym-modo *),
-body .gym-nav-btn:not(.gym-modo *),
-body button.gym-guardar:not(.gym-modo *),
-body button.gym-limpiar:not(.gym-modo *),
-body .gym-btn-icono:not(.gym-modo *),
-body .gym-form .gym-fila-guardar button.gym-guardar:not(.gym-modo *),
-body .gym-form button.gym-limpiar:not(.gym-modo *) { border-radius:12px; font-weight:700; }
-body button.gym-mini:not(.gym-modo *),
-body button.gym-borrar:not(.gym-modo *),
-body button.gym-hoja-x:not(.gym-modo *),
-body .gym-ajustes button:not(.gym-chip):not(.gym-modo *),
-body .gym-progresion-lista > button.gym-progresion-item:not(.gym-modo *),
-body .gym-form button.gym-mini:not(.gym-modo *),
-body .gym-form button.gym-borrar:not(.gym-modo *),
-body .gym-ej-fila button.gym-borrar:not(.gym-modo *) { border-radius:6px; }
-body .gym-btn.primario:not(.gym-modo *),
-body .gym-btn-g.primario:not(.gym-modo *),
-body .gym-nav-btn.primario:not(.gym-modo *),
-body .gym-nav-btn.activo:not(.gym-modo *),
-body button.gym-chip.on:not(.gym-modo *),
-body .gym-form button.gym-chip.on:not(.gym-modo *),
-body .gym-form .gym-fila-guardar button.gym-guardar:not(.gym-modo *),
-body .gym-ajustes button.mod-cta:not(.gym-modo *),
-body button.gym-mini.activo:not(.gym-modo *),
-body .gym-progresion-lista > button.gym-progresion-item.activo:not(.gym-modo *) { border-color:#F99624; background:var(--gym-bt-naranja); color:var(--gym-bt-naranja-texto); }
-body .gym-btn.verde:not(.gym-modo *),
-body .gym-btn-g.verde:not(.gym-modo *) { border-color:#5ee89a; background:#2ecc71; color:#0d2a18; }
-body .gym-btn.peligro:not(.gym-modo *),
-body button.gym-borrar:not(.gym-modo *),
-body .gym-form button.gym-borrar:not(.gym-modo *),
-body .gym-ej-fila button.gym-borrar:not(.gym-modo *),
-body .gym-btn.gym-btn-purga:not(.gym-modo *),
-body .gym-ajustes button.mod-warning:not(.gym-modo *),
-body .gym-btn-g.gym-temp-fila-eliminar:not(.gym-modo *),
-body .gym-btn-g.pausa:not(.gym-modo *),
-body .gym-btn.gym-temp-iniciar.pausa:not(.gym-modo *) { border-color:#e74c3c; background:var(--gym-bt-rojo); color:var(--gym-bt-rojo-texto); }
-body .gym-btn-g.gym-temp-fila-eliminar-armado:not(.gym-modo *) { border-color:#e74c3c; background:#e74c3c; color:#fff; }
-body .gym-btn:not(.gym-btn-bloque-especial):not(.gym-modo *):hover:not(:disabled),
-body .gym-btn-g:not(.gym-modo *):hover:not(:disabled),
-body .gym-nav-btn:not(.gym-modo *):hover:not(:disabled),
-body button.gym-guardar:not(.gym-modo *):hover:not(:disabled),
-body button.gym-limpiar:not(.gym-modo *):hover:not(:disabled),
-body .gym-btn-icono:not(.gym-modo *):hover:not(:disabled),
-body button.gym-mini:not(.gym-modo *):hover:not(:disabled),
-body button.gym-borrar:not(.gym-modo *):hover:not(:disabled),
-body button.gym-hoja-x:not(.gym-modo *):hover:not(:disabled),
-body .gym-ajustes button:not(.gym-chip):not(.gym-modo *):hover:not(:disabled),
-body .gym-progresion-lista > button.gym-progresion-item:not(.gym-modo *):hover:not(:disabled),
-body button.gym-chip:not(.gym-modo *):hover:not(:disabled),
-body .gym-form button.gym-chip:not(.gym-modo *):hover:not(:disabled),
-body .gym-form button.gym-mini:not(.gym-modo *):hover:not(:disabled),
-body .gym-form button.gym-borrar:not(.gym-modo *):hover:not(:disabled),
-body .gym-ej-fila button.gym-borrar:not(.gym-modo *):hover:not(:disabled),
-body .gym-form .gym-fila-guardar button.gym-guardar:not(.gym-modo *):hover:not(:disabled),
-body .gym-form button.gym-limpiar:not(.gym-modo *):hover:not(:disabled) { filter:brightness(1.15); }
-body .gym-btn:not(.gym-btn-bloque-especial):not(.gym-modo *):disabled,
-body .gym-btn-g:not(.gym-modo *):disabled,
-body .gym-nav-btn:not(.gym-modo *):disabled,
-body button.gym-guardar:not(.gym-modo *):disabled,
-body button.gym-limpiar:not(.gym-modo *):disabled,
-body .gym-btn-icono:not(.gym-modo *):disabled,
-body button.gym-mini:not(.gym-modo *):disabled,
-body button.gym-borrar:not(.gym-modo *):disabled,
-body button.gym-hoja-x:not(.gym-modo *):disabled,
-body .gym-ajustes button:not(.gym-chip):not(.gym-modo *):disabled,
-body .gym-progresion-lista > button.gym-progresion-item:not(.gym-modo *):disabled,
-body button.gym-chip:not(.gym-modo *):disabled,
-body .gym-form button.gym-chip:not(.gym-modo *):disabled,
-body .gym-form button.gym-mini:not(.gym-modo *):disabled,
-body .gym-form button.gym-borrar:not(.gym-modo *):disabled,
-body .gym-ej-fila button.gym-borrar:not(.gym-modo *):disabled,
-body .gym-form .gym-fila-guardar button.gym-guardar:not(.gym-modo *):disabled,
-body .gym-form button.gym-limpiar:not(.gym-modo *):disabled { opacity:.4; cursor:default; }
-body .gym-btn:not(.gym-btn-bloque-especial):not(.gym-modo *) .gym-icono-nativo,
-body .gym-btn-g:not(.gym-modo *) .gym-icono-nativo,
-body .gym-nav-btn:not(.gym-modo *) .gym-icono-nativo,
-body button.gym-guardar:not(.gym-modo *) .gym-icono-nativo,
-body button.gym-limpiar:not(.gym-modo *) .gym-icono-nativo,
-body .gym-btn-icono:not(.gym-modo *) .gym-icono-nativo,
-body button.gym-mini:not(.gym-modo *) .gym-icono-nativo,
-body button.gym-borrar:not(.gym-modo *) .gym-icono-nativo,
-body button.gym-hoja-x:not(.gym-modo *) .gym-icono-nativo,
-body .gym-ajustes button:not(.gym-chip):not(.gym-modo *) .gym-icono-nativo,
-body .gym-progresion-lista > button.gym-progresion-item:not(.gym-modo *) .gym-icono-nativo,
-body button.gym-chip:not(.gym-modo *) .gym-icono-nativo,
-body .gym-form button.gym-chip:not(.gym-modo *) .gym-icono-nativo,
-body .gym-form button.gym-mini:not(.gym-modo *) .gym-icono-nativo,
-body .gym-form button.gym-borrar:not(.gym-modo *) .gym-icono-nativo,
-body .gym-ej-fila button.gym-borrar:not(.gym-modo *) .gym-icono-nativo,
-body .gym-form .gym-fila-guardar button.gym-guardar:not(.gym-modo *) .gym-icono-nativo,
-body .gym-form button.gym-limpiar:not(.gym-modo *) .gym-icono-nativo { color:currentColor; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button) { border:1px solid var(--gym-bt-borde); background:var(--gym-bt-fondo); color:var(--gym-bt-texto); box-shadow:none; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):is(.gym-btn,.gym-btn-g,.gym-nav-btn,.gym-guardar,.gym-limpiar,.gym-btn-icono,.gym-temp-chip,.gym-sesion-restaurar) { border-radius:12px; font-weight:700; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):is(.gym-mini,.gym-borrar,.gym-hoja-x,.gym-miga,.gym-form-ejercicio-opcion,.gym-progresion-item,.gym-temp-detalle) { border-radius:6px; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):is(.gym-miga,.gym-temp-detalle) { padding:4px 8px; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):is(.primario,.on,.activo,.enfocado,.gym-guardar,.mod-cta,.gym-sesion-restaurar,[aria-pressed="true"]) { border-color:#F99624; background:var(--gym-bt-naranja); color:var(--gym-bt-naranja-texto); }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):is(.verde.verde) { border-color:#5ee89a; background:#2ecc71; color:#0d2a18; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):is(.peligro,.pausa,.mod-warning,.gym-borrar,.gym-btn-purga,.gym-temp-fila-eliminar,.marcado-eliminar) { border-color:#e74c3c; background:var(--gym-bt-rojo); color:var(--gym-bt-rojo-texto); }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):is(.gym-temp-fila-eliminar-armado.gym-temp-fila-eliminar-armado) { border-color:#e74c3c; background:#e74c3c; color:#fff; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):hover:not(:disabled) { filter:brightness(1.15); }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button):disabled { opacity:.4; cursor:default; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button) .gym-icono-nativo { color:currentColor; }
+body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button).gym-temp-punto.activo { background:#F99624; }
 .gym-cal-nav { font-size:.9em; }
+body .gym-temp-puntos button.gym-temp-punto:not(.activo):not(.activo):not(.setting-item-control > button) { background:var(--text-faint); }
