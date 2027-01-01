@@ -66,7 +66,7 @@ export const pintarDashboard = async (
     };
 
     pintarEncabezado(cont2, rutina);
-    pintarResumenRutina(cont2, rutina);
+    if (seccion !== "estadisticas") pintarResumenRutina(cont2, rutina);
     const pestana = (texto: string, s: SeccionRutina) =>
         ({ texto, activo: seccion === s, alPulsar: () => cambiarSeccion(s) });
     pintarNavegacion(cont2, [
@@ -78,10 +78,8 @@ export const pintarDashboard = async (
     if (ops.seccion === "estadisticas") {
         const contenido = el("div", "gym-rutina-contenido");
         cont2.appendChild(contenido);
-        const accionesHistorial = el("div", "gym-botones");
-        accionesHistorial.appendChild(btn("🕘 Historial de correcciones", "", () => abrirHistorialPrescripcion(rutina)));
-        contenido.appendChild(accionesHistorial);
-        seccionEstadisticas(contenido, rutina, medidas, () => formularioMedidas(medidas, pintar));
+        seccionEstadisticas(contenido, rutina, medidas, () => formularioMedidas(medidas, pintar),
+            () => abrirHistorialPrescripcion(rutina));
     } else if (seccion === "calendario") {
         seccionCalendario(cont2, rutina, pintar);
     } else {

@@ -1,20 +1,41 @@
 import { CONFIG } from "../config";
 import {
-    adherencia, ejerciciosConDatos, esLibre, historialEjercicio,
-    nombreDia, normalizarGrupos, resumenLibre,
-    semanaActual, semanasTotales, segundosSesion, textoRepsObjetivo, tipoEjercicioDe,
-    segundosEjercicio, serieConDatos, totalSeries, ultimaMedida, volumenEjercicio, volumenSesion,
+    adherencia, esLibre, ejerciciosConDatos, historialEjercicio, leerIndice, leerMedidas, leerRutina,
+    nombreDia, progresionGlobal, programados, resumenLibre, semanaActual, semanasTotales, segundosSesion,
+    serieConDatos, sesionesEn, totalSeries, ultimaMedida, volumenSesion,
+    type EntradaHistorial, type ProgresionEjercicioGlobal,
 } from "../datos";
 import { decimal, dos, esFechaValida, fechaLegible, hoy, msgError, nombreMes, tsDe } from "../util";
 import { pesoActual, pesoMostrar, pesoTexto, tallaTexto } from "../unidades";
-import type { EjercicioDef, LecturaNota, MedidasDatos, Rutina, Sesion } from "../tipos";
-import { btn, ponerTextoConIconos, el, KPI, tablaEn } from "./componentes";
+import type { LecturaNota, MedidasDatos, Rutina, Sesion, TipoEjercicio } from "../tipos";
+import { btn, el } from "./componentes";
 import { grafica } from "./grafica";
 
-let filtroEjercicio = "";
-let filtroDia = "";
-let filtroDesde = "";
-let filtroHasta = "";
+type SubPestana = "resumen" | "ejercicios" | "cuerpo";
+type Periodo = "todo" | "4s" | "3m" | "hoy" | "fechas";
+
+interface Filtros {
+    periodo: Periodo;
+    desde: string;
+    hasta: string;
+    rutina: string;
+    dia: string;
+}
+
+interface Vista {
+    pestana: SubPestana;
+    filtros: Filtros;
+    ejercicio: string | null;
+}
+
+const filtrosVacios = (): Filtros => ({ periodo: "todo", desde: "", hasta: "", rutina: "", dia: "" });
+
+const vistaGlobal: Vista = { pestana: "resumen", filtros: filtrosVacios(), ejercicio: null };
+let vistaRutina: Vista & { rutinaId: string } = {
+    pestana: "resumen", filtros: filtrosVacios(), ejercicio: null, rutinaId: "",
+};
+
+const TODOS = "todos";
 
 const tiempoTexto = (seg: number): string => {
     const s = Math.max(0, Math.round(seg));
@@ -23,506 +44,746 @@ const tiempoTexto = (seg: number): string => {
     return r ? `${m} min ${r} s` : `${m} min`;
 };
 
-export function seccionEstadisticas(
-    c: HTMLElement, rutina: Rutina, medidas: LecturaNota<MedidasDatos>, alRegistrarMedidas?: () => void,
-): void {
+const tiempoCorto = (seg: number): string => {
+    if (seg < 600) return tiempoTexto(seg);
+    if (seg < 3600) return `${Math.round(seg / 60)} min`;
+    const h = Math.floor(seg / 3600), m = Math.round((seg % 3600) / 60);
+    return m ? `${h} h ${m}` : `${h} h`;
+};
 
-    const c2 = c;
-    c2.appendChild(el("div", "gym-tit", "Resumen de la rutina"));
-    const sesiones = [...(rutina.sesiones ?? [])].filter(s => esFechaValida(s.fecha));
-    const adher = adherencia(rutina);
+/** Volumen en formato breve: toneladas (o miles de libras) a partir de mil. */
+const volumenCorto = (kg: number): string => {
+    const v = pesoMostrar(kg) ?? 0;
+    if (v < 1000) return pesoTexto(kg);
+    return `${decimal(v / 1000, 1)} ${pesoActual() === "kg" ? "t" : "mil " + pesoActual()}`;
+};
 
-    const fila = el("div", "display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;");
-    c2.appendChild(fila);
-    const volumenTotal = sesiones.reduce((t, s) => t + volumenSesion(s), 0);
-    const segundosTotal = sesiones.reduce((t, s) => t + segundosSesion(s), 0);
-    const hayTiempo = segundosTotal > 0;
-    const minutos = sesiones.map(s => Number(s.duracionMin)).filter(n => Number.isFinite(n) && n > 0);
-    const mediaMin = minutos.length ? minutos.reduce((a, b) => a + b, 0) / minutos.length : NaN;
+const fechaDe = (d: Date): string => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
 
-    if (esLibre(rutina)) {
+const sumarDias = (fecha: string, dias: number): string => {
+    const d = new Date(tsDe(fecha));
+    return fechaDe(new Date(d.getFullYear(), d.getMonth(), d.getDate() + dias));
+};
 
-        const res = resumenLibre(rutina);
-        const semana = Math.max(1, semanaActual(rutina));
-        const totalSem = semanasTotales(rutina) || "?";
-        fila.appendChild(KPI("Sesiones", String(sesiones.length), CONFIG.VERDE,
-            sesiones.length
-                ? `desde ${fechaLegible([...sesiones].map(s => s.fecha).sort()[0])}`
-                : "aún sin sesiones registradas"));
-        fila.appendChild(KPI("Días entrenados", String(res.dias), CONFIG.AZUL,
-            res.dias
-                ? `~${decimal(res.dias / semana, 1)} por semana · semana ${semana} de ${totalSem}`
-                : "aún sin días registrados"));
-        fila.appendChild(KPI("Racha", String(res.racha), CONFIG.NARANJA,
-            `mejor: ${res.mejorRacha} semanas seguidas`));
-    } else {
-        fila.appendChild(KPI("Sesiones", String(sesiones.length), CONFIG.VERDE, `${adher.hechas} de ${adher.programadas} días programados`));
-        fila.appendChild(KPI("Adherencia", Number.isFinite(adher.pct) ? decimal(adher.pct) + " %" : "–",
-            !Number.isFinite(adher.pct) ? "var(--text-muted)" : adher.pct >= 80 ? CONFIG.VERDE : adher.pct >= 50 ? CONFIG.NARANJA : CONFIG.ROJO,
-            "días programados con sesión registrada"));
-        fila.appendChild(KPI("Racha", String(adher.racha || 0), CONFIG.NARANJA, `mejor: ${adher.mejorRacha || 0} seguidas`));
+const lunesDe = (fecha: string): string => sumarDias(fecha, -((new Date(tsDe(fecha)).getDay() + 6) % 7));
+
+const diaMes = (fecha: string): string => `${fecha.slice(8)}/${fecha.slice(5, 7)}`;
+
+const rangoDe = (f: Filtros): { desde: string; hasta: string } => {
+    if (f.periodo === "hoy") return { desde: hoy(), hasta: hoy() };
+    if (f.periodo === "4s") return { desde: sumarDias(hoy(), -27), hasta: "" };
+    if (f.periodo === "3m") return { desde: sumarDias(hoy(), -90), hasta: "" };
+    if (f.periodo === "fechas") return { desde: f.desde, hasta: f.hasta };
+    return { desde: "", hasta: "" };
+};
+
+const enRango = (fecha: string, f: Filtros): boolean => {
+    const { desde, hasta } = rangoDe(f);
+    return (!desde || fecha >= desde) && (!hasta || fecha <= hasta);
+};
+
+/* ---------- Piezas ---------- */
+
+const tarjeta = (raiz: HTMLElement, titulo?: string, nota?: string): HTMLDivElement => {
+    const t = el("div", "gym-tarjeta gym-est-tarjeta");
+    if (titulo) {
+        const cab = el("div", "gym-est-cab");
+        cab.appendChild(el("div", "gym-est-titulo", titulo));
+        if (nota) cab.appendChild(el("div", "gym-est-nota", nota));
+        t.appendChild(cab);
+    }
+    raiz.appendChild(t);
+    return t;
+};
+
+type Tono = "naranja" | "azul" | "verde" | "violeta";
+
+const cifras = (raiz: HTMLElement, columnas: 2 | 3, datos: [string, string, Tono, string?][]): void => {
+    const rejilla = el("div", `gym-est-cifras col-${columnas}`);
+    for (const [etiqueta, valor, tono, extra] of datos) {
+        const c = el("div", `gym-tarjeta gym-est-cifra ${tono}`);
+        c.append(el("div", "gym-est-cifra-k", etiqueta), el("div", "gym-est-cifra-v", valor));
+        if (extra) c.appendChild(el("div", "gym-est-cifra-extra", extra));
+        rejilla.appendChild(c);
+    }
+    raiz.appendChild(rejilla);
+};
+
+const anillo = (pct: number, grande: string, pequeno: string, tono: "naranja" | "verde"): SVGSVGElement => {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = activeDocument.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 80 80");
+    svg.setAttribute("class", `gym-anillo-rutina gym-est-anillo ${tono}`);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", `${grande} ${pequeno}`);
+    const avance = Math.max(0, Math.min(100, pct));
+    for (const clase of avance > 0 ? ["fondo", "avance"] : ["fondo"]) {
+        const c = activeDocument.createElementNS(ns, "circle");
+        for (const [k, v] of Object.entries({ cx: "40", cy: "40", r: "34", class: clase })) c.setAttribute(k, v);
+        if (clase === "avance") {
+            c.setAttribute("pathLength", "100");
+            c.setAttribute("stroke-dasharray", `${avance} 100`);
+        }
+        svg.appendChild(c);
+    }
+    for (const [y, clase, texto] of [["42", "grande", grande], ["55", "pequeno", pequeno]]) {
+        const t = activeDocument.createElementNS(ns, "text");
+        t.setAttribute("x", "40");
+        t.setAttribute("y", y);
+        t.setAttribute("class", clase);
+        t.textContent = texto;
+        svg.appendChild(t);
+    }
+    return svg;
+};
+
+const destacado = (raiz: HTMLElement, grafico: SVGSVGElement, datos: [string, string, string?][]): void => {
+    const caja = tarjeta(raiz);
+    caja.classList.add("gym-resumen-rutina");
+    caja.appendChild(grafico);
+    const lista = el("div", "gym-est-datos");
+    for (const [k, v, tono] of datos) {
+        const fila = el("div", "gym-dato");
+        fila.append(el("span", "gym-dato-k", k), el("span", "gym-dato-v" + (tono ? " gym-est-" + tono : ""), v));
+        lista.appendChild(fila);
+    }
+    caja.appendChild(lista);
+};
+
+const chip = (texto: string, activo: boolean, alPulsar: () => void): HTMLButtonElement => {
+    const b = btn(texto, "gym-est-chip", alPulsar);
+    b.setAttribute("aria-pressed", String(activo));
+    return b;
+};
+
+const barras = (
+    raiz: HTMLElement, titulo: string, nota: string, tono: "naranja" | "azul",
+    datos: { valor: number; texto: string; pie: string; detalle: string }[],
+): void => {
+    const ultimas = datos.slice(-7);
+    if (!ultimas.length) return;
+    const caja = tarjeta(raiz, titulo, nota);
+    const maximo = Math.max(...ultimas.map(d => d.valor), 1e-9);
+    const rejilla = el("div", `gym-est-barras ${tono}`);
+    ultimas.forEach((d, i) => {
+        const columna = el("div", "gym-est-columna" + (i === ultimas.length - 1 ? " ultima" : ""));
+        columna.title = d.detalle;
+        columna.setAttribute("aria-label", d.detalle);
+        const barra = el("div", "gym-est-barra");
+        barra.style.height = `${Math.max(3, Math.round(d.valor / maximo * 84))}px`;
+        columna.append(el("span", "gym-est-barra-v", d.texto), barra, el("span", "gym-est-barra-k", d.pie));
+        rejilla.appendChild(columna);
+    });
+    caja.appendChild(rejilla);
+};
+
+/** Pestañas internas Resumen · Ejercicios · Cuerpo. Solo se repinta el panel. */
+const subPestanas = (
+    raiz: HTMLElement, vista: Vista, paneles: Record<SubPestana, (panel: HTMLElement) => void>,
+): void => {
+    const barra = el("div", "gym-est-segmentos");
+    const panel = el("div", "gym-est-panel");
+    const botones: [SubPestana, HTMLButtonElement][] = [];
+    const pintar = (): void => {
+        for (const [clave, b] of botones) b.setAttribute("aria-pressed", String(clave === vista.pestana));
+        panel.empty();
+        paneles[vista.pestana](panel);
+    };
+    const nombres: [SubPestana, string][] = [["resumen", "Resumen"], ["ejercicios", "Ejercicios"], ["cuerpo", "Cuerpo"]];
+    for (const [clave, nombre] of nombres) {
+        const b = btn(nombre, "gym-est-segmento", () => { vista.pestana = clave; pintar(); });
+        botones.push([clave, b]);
+        barra.appendChild(b);
+    }
+    raiz.append(barra, panel);
+    pintar();
+};
+
+const camposFechas = (raiz: HTMLElement, f: Filtros, alCambiar: () => void): void => {
+    if (f.periodo !== "fechas") return;
+    const fila = el("div", "gym-est-fechas");
+    for (const [titulo, clave] of [["Desde", "desde"], ["Hasta", "hasta"]] as const) {
+        const campo = el("label");
+        const entrada = el("input");
+        entrada.type = "date";
+        entrada.value = f[clave];
+        entrada.onchange = () => { f[clave] = entrada.value; alCambiar(); };
+        campo.append(el("span", "gym-et", titulo), entrada);
+        fila.appendChild(campo);
+    }
+    raiz.appendChild(fila);
+};
+
+const chipsPeriodo = (
+    raiz: HTMLElement, f: Filtros, opciones: [Periodo, string][], alCambiar: () => void,
+    antes?: HTMLElement,
+): void => {
+    const fila = el("div", "gym-est-chips");
+    if (antes) fila.appendChild(antes);
+    for (const [periodo, texto] of opciones) {
+        fila.appendChild(chip(texto, f.periodo === periodo, () => {
+            f.periodo = f.periodo === periodo ? "todo" : periodo;
+            alCambiar();
+        }));
+    }
+    raiz.appendChild(fila);
+    camposFechas(raiz, f, alCambiar);
+};
+
+/* ---------- Resumen ---------- */
+
+interface RegistroSesion {
+    rutina: Rutina;
+    sesion: Sesion;
+}
+
+const registrosDe = (rutinas: Rutina[]): RegistroSesion[] => rutinas
+    .flatMap(rutina => (rutina.sesiones ?? [])
+        .filter(s => !s.enCurso && esFechaValida(s.fecha))
+        .map(sesion => ({ rutina, sesion })))
+    .sort((a, b) => a.sesion.fecha.localeCompare(b.sesion.fecha));
+
+const bloquesSesiones = (
+    raiz: HTMLElement, registros: RegistroSesion[], nombreSesion: (r: RegistroSesion) => string,
+): void => {
+    const volumen = registros.reduce((t, r) => t + volumenSesion(r.sesion), 0);
+    const segundos = registros.reduce((t, r) => t + segundosSesion(r.sesion), 0);
+    const minutos = registros.map(r => Number(r.sesion.duracionMin)).filter(n => Number.isFinite(n) && n > 0);
+    const media = minutos.length ? minutos.reduce((a, b) => a + b, 0) / minutos.length : NaN;
+
+    cifras(raiz, 3, [
+        ["Volumen", volumen > 0 ? volumenCorto(volumen) : "–", "azul"],
+        ["Tiempo", segundos > 0 ? tiempoCorto(segundos) : "–", "naranja"],
+        ["Media", Number.isFinite(media) ? `${Math.round(media)} min` : "–", "verde"],
+    ]);
+
+    if (volumen > 0) {
+        barras(raiz, "Volumen por sesión", "últimas 7 · solo peso", "naranja",
+            registros.filter(r => volumenSesion(r.sesion) > 0).map(r => {
+                const kg = volumenSesion(r.sesion);
+                const v = pesoMostrar(kg) ?? 0;
+                return {
+                    valor: v,
+                    texto: v >= 1000 ? decimal(v / 1000, 1) + "k" : decimal(v, 0),
+                    pie: r.sesion.fecha.slice(8),
+                    detalle: `${fechaLegible(r.sesion.fecha)}: ${pesoTexto(kg)} · ${nombreSesion(r)}`,
+                };
+            }));
+    }
+    if (segundos > 0) {
+        barras(raiz, "Tiempo por sesión", "segundos de trabajo", "azul",
+            registros.filter(r => segundosSesion(r.sesion) > 0).map(r => {
+                const s = segundosSesion(r.sesion);
+                return {
+                    valor: s,
+                    texto: String(Math.round(s)),
+                    pie: r.sesion.fecha.slice(8),
+                    detalle: `${fechaLegible(r.sesion.fecha)}: ${tiempoTexto(s)} · ${nombreSesion(r)}`,
+                };
+            }));
     }
 
-    if (volumenTotal > 0 || !hayTiempo) {
-        fila.appendChild(KPI("Volumen total", pesoTexto(volumenTotal), CONFIG.AZUL, "Σ series × reps × peso (solo ejercicios de peso)"));
-    }
-    if (hayTiempo) {
-        fila.appendChild(KPI("Tiempo de trabajo", tiempoTexto(segundosTotal), CONFIG.NARANJA, "series de tiempo e intervalo"));
-    }
-    fila.appendChild(KPI("Duración media", Number.isFinite(mediaMin) ? `${Math.round(mediaMin)} min` : "–", "var(--text-muted)",
-        `${minutos.length} sesiones con duración`));
+    bloquePeriodos(raiz, registros.map(r => r.sesion));
+};
 
-    if (volumenTotal > 0 || !hayTiempo) {
-        const titSes = el("div", "gym-tit");
-        titSes.append(el("span", null, "Volumen por sesión"),
-            ` — cada punto es una sesión (${pesoActual()} × reps · solo peso)`);
-        c2.appendChild(titSes);
-        grafica(c2, [{
-            nombre: "Volumen", color: CONFIG.NARANJA,
-            puntos: sesiones.map(s => ({
-
-                ts: tsDe(s.fecha), v: pesoMostrar(volumenSesion(s)) ?? 0,
-                titulo: `${pesoTexto(volumenSesion(s))} · ${nombreDia(rutina, s.diaId)}`,
-            })),
-        }]);
-    }
-
-    if (hayTiempo) {
-        const titTiempo = el("div", "gym-tit");
-        titTiempo.append(el("span", null, "Tiempo por sesión"),
-            " — cada punto es una sesión (segundos de trabajo)");
-        c2.appendChild(titTiempo);
-        grafica(c2, [{
-            nombre: "Tiempo (s)", color: CONFIG.AZUL,
-            puntos: sesiones.map(s => ({
-                ts: tsDe(s.fecha), v: segundosSesion(s),
-                titulo: `${tiempoTexto(segundosSesion(s))} · ${nombreDia(rutina, s.diaId)}`,
-            })),
-        }], { fmt: v => `${Math.round(v)} s` });
-    }
-
-    const porClave = (extraer: (f: string) => string): { clave: string; sesiones: number; vol: number; seg: number; min: number }[] => {
+const bloquePeriodos = (raiz: HTMLElement, sesiones: Sesion[]): void => {
+    if (!sesiones.length) return;
+    const agrupar = (clave: (fecha: string) => string) => {
         const mapa = new Map<string, { clave: string; sesiones: number; vol: number; seg: number; min: number }>();
         for (const s of sesiones) {
-            const k = extraer(s.fecha);
-            if (!mapa.has(k)) mapa.set(k, { clave: k, sesiones: 0, vol: 0, seg: 0, min: 0 });
-            const w = mapa.get(k)!;
-            w.sesiones++; w.vol += volumenSesion(s); w.seg += segundosSesion(s);
+            const k = clave(s.fecha);
+            const w = mapa.get(k) ?? { clave: k, sesiones: 0, vol: 0, seg: 0, min: 0 };
+            w.sesiones++;
+            w.vol += volumenSesion(s);
+            w.seg += segundosSesion(s);
             w.min += Number(s.duracionMin) || 0;
+            mapa.set(k, w);
         }
-        return [...mapa.values()].sort((a, b) => (a.clave < b.clave ? -1 : 1));
+        return [...mapa.values()].sort((a, b) => b.clave.localeCompare(a.clave));
     };
-    const semanas = porClave(f => {
-        const d = new Date(tsDe(f));
-        const lunes = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-        return `${lunes.getFullYear()}-${dos(lunes.getMonth() + 1)}-${dos(lunes.getDate())}`;
-    });
-    const meses = porClave(f => f.slice(0, 7));
+    const semanas = agrupar(lunesDe);
+    const meses = agrupar(f => f.slice(0, 7));
 
-    const titVolumen = el("div", "gym-tit");
-    titVolumen.append(el("span", null, "Volumen y tiempo por semana y por mes"));
-    c2.appendChild(titVolumen);
-    const cabecera = hayTiempo
-        ? ["Periodo", "Sesiones", "Volumen", "Tiempo", "Minutos"]
-        : ["Periodo", "Sesiones", "Volumen", "Minutos"];
-    const filaPeriodo = (etiqueta: string, w: { sesiones: number; vol: number; seg: number; min: number }): string[] => {
-
-        const vol = w.vol > 0 ? pesoTexto(w.vol) : w.seg > 0 ? "–" : pesoTexto(0);
-        const celdas = [etiqueta, String(w.sesiones), vol];
-        if (hayTiempo) celdas.push(w.seg > 0 ? tiempoTexto(w.seg) : "–");
-        celdas.push(String(w.min || "–"));
-        return celdas;
-    };
-    tablaEn(c2, cabecera, [
-        ...[...semanas].reverse().slice(0, 8).map(w =>
-            filaPeriodo(`Sem. ${w.clave.slice(8)}/${w.clave.slice(5, 7)}`, w)),
-        ...[...meses].reverse().slice(0, 6).map(m =>
-            filaPeriodo(`${nombreMes(Number(m.clave.slice(5, 7)) - 1)} ${m.clave.slice(0, 4)}`, m)),
-    ]);
-
-    seccionSeguimientoEjercicio(c2, rutina);
-    const tituloMedidas = el("div", "gym-tit");
-    tituloMedidas.append(el("span", null, "Medidas e IMC"));
-    if (alRegistrarMedidas) tituloMedidas.appendChild(btn("⚖️ Registrar medidas", "primario", alRegistrarMedidas));
-    c2.appendChild(tituloMedidas);
-    seccionMedidas(c2, medidas, { titulo: false });
-    seccionRecords(c2, rutina, sesiones);
-}
-
-
-/**
- * Bloques de análisis compartidos por las estadísticas de rutina y globales.
- * En el alcance global cada sesión conserva la rutina a la que pertenece.
- */
-export function seccionResumenGlobalSesiones(c: HTMLElement, rutinas: Rutina[]): void {
-    const registros = rutinas.flatMap(rutina =>
-        (rutina.sesiones ?? []).filter(s => !s.enCurso && esFechaValida(s.fecha))
-            .map(sesion => ({ rutina, sesion })));
-    const sesiones = registros.map(r => r.sesion);
-    const volumenTotal = sesiones.reduce((t, s) => t + volumenSesion(s), 0);
-    const segundosTotal = sesiones.reduce((t, s) => t + segundosSesion(s), 0);
-    const hayTiempo = segundosTotal > 0;
-    const minutos = sesiones.map(s => Number(s.duracionMin)).filter(n => Number.isFinite(n) && n > 0);
-    const mediaMin = minutos.length ? minutos.reduce((a, b) => a + b, 0) / minutos.length : NaN;
-
-    c.appendChild(el("div", "gym-tit", "Actividad y carga de entrenamiento"));
-    const fila = el("div", "display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;");
-    fila.append(
-        KPI("Sesiones", String(sesiones.length), CONFIG.VERDE),
-        KPI("Volumen total", pesoTexto(volumenTotal), CONFIG.AZUL, "Σ series × reps × peso · ejercicios de peso"),
-        KPI("Tiempo de trabajo", tiempoTexto(segundosTotal), CONFIG.NARANJA, "series de tiempo e intervalo"),
-        KPI("Duración media", Number.isFinite(mediaMin) ? `${Math.round(mediaMin)} min` : "–",
-            "var(--text-muted)", `${minutos.length} sesiones con duración`),
-    );
-    c.appendChild(fila);
-
-    const nombreSesion = (rutina: Rutina, sesion: Sesion): string =>
-        `${rutina.nombre || "Rutina"} · ${nombreDia(rutina, sesion.diaId)}`;
-    if (volumenTotal > 0 || !hayTiempo) {
-        c.appendChild(el("div", "gym-tit", `Volumen por sesión — ${pesoActual()} × reps · solo peso`));
-        grafica(c, [{
-            nombre: "Volumen", color: CONFIG.NARANJA,
-            puntos: registros.map(({ rutina, sesion }) => ({
-                ts: tsDe(sesion.fecha), v: pesoMostrar(volumenSesion(sesion)) ?? 0,
-                titulo: `${pesoTexto(volumenSesion(sesion))} · ${nombreSesion(rutina, sesion)}`,
+    const caja = tarjeta(raiz, "Por periodo", "semanas y meses");
+    const lista = el("div");
+    caja.appendChild(lista);
+    let todo = false;
+    const pintar = (): void => {
+        lista.empty();
+        const filas = [
+            ...semanas.slice(0, todo ? 8 : 2).map(w => ({ ...w, nombre: `Semana ${diaMes(w.clave)}` })),
+            ...meses.slice(0, todo ? 6 : 1).map(m => ({
+                ...m, nombre: `${nombreMes(Number(m.clave.slice(5, 7)) - 1)} ${m.clave.slice(0, 4)}`,
             })),
-        }]);
-    }
-    if (hayTiempo) {
-        c.appendChild(el("div", "gym-tit", "Tiempo de trabajo por sesión"));
-        grafica(c, [{
-            nombre: "Tiempo (s)", color: CONFIG.AZUL,
-            puntos: registros.map(({ rutina, sesion }) => ({
-                ts: tsDe(sesion.fecha), v: segundosSesion(sesion),
-                titulo: `${tiempoTexto(segundosSesion(sesion))} · ${nombreSesion(rutina, sesion)}`,
-            })),
-        }], { fmt: v => `${Math.round(v)} s` });
-    }
-
-    const porClave = (extraer: (fecha: string) => string) => {
-        const mapa = new Map<string, { clave: string; sesiones: number; vol: number; seg: number; min: number }>();
-        for (const sesion of sesiones) {
-            const clave = extraer(sesion.fecha);
-            if (!mapa.has(clave)) mapa.set(clave, { clave, sesiones: 0, vol: 0, seg: 0, min: 0 });
-            const actual = mapa.get(clave)!;
-            actual.sesiones++;
-            actual.vol += volumenSesion(sesion);
-            actual.seg += segundosSesion(sesion);
-            actual.min += Number(sesion.duracionMin) || 0;
+        ];
+        for (const w of filas) {
+            const fila = el("div", "gym-est-periodo");
+            const trabajo = w.vol > 0 ? volumenCorto(w.vol) : w.seg > 0 ? tiempoTexto(w.seg) : "–";
+            const detalle = `${w.sesiones} ${w.sesiones === 1 ? "sesión" : "sesiones"}`
+                + (w.vol > 0 && w.seg > 0 ? ` · ${tiempoTexto(w.seg)} de trabajo` : "");
+            fila.append(
+                el("b", null, w.nombre), el("b", "gym-est-azul", trabajo),
+                el("span", null, detalle), el("span", null, w.min ? `${w.min} min` : "–"),
+            );
+            lista.appendChild(fila);
         }
-        return [...mapa.values()].sort((x, y) => x.clave.localeCompare(y.clave));
     };
-    const semanas = porClave(fecha => {
-        const d = new Date(tsDe(fecha));
-        const lunes = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-        return `${lunes.getFullYear()}-${dos(lunes.getMonth() + 1)}-${dos(lunes.getDate())}`;
-    });
-    const meses = porClave(fecha => fecha.slice(0, 7));
-    c.appendChild(el("div", "gym-tit", "Volumen y tiempo por semana y por mes"));
-    const cabecera = hayTiempo
-        ? ["Periodo", "Sesiones", "Volumen", "Tiempo", "Minutos"]
-        : ["Periodo", "Sesiones", "Volumen", "Minutos"];
-    const filaPeriodo = (etiqueta: string, w: { sesiones: number; vol: number; seg: number; min: number }): string[] => {
-        const celdas = [etiqueta, String(w.sesiones), w.vol > 0 ? pesoTexto(w.vol) : w.seg > 0 ? "–" : pesoTexto(0)];
-        if (hayTiempo) celdas.push(w.seg > 0 ? tiempoTexto(w.seg) : "–");
-        celdas.push(String(w.min || "–"));
-        return celdas;
-    };
-    tablaEn(c, cabecera, [
-        ...[...semanas].reverse().slice(0, 8).map(w =>
-            filaPeriodo(`Sem. ${w.clave.slice(8)}/${w.clave.slice(5, 7)}`, w)),
-        ...[...meses].reverse().slice(0, 6).map(m =>
-            filaPeriodo(`${nombreMes(Number(m.clave.slice(5, 7)) - 1)} ${m.clave.slice(0, 4)}`, m)),
-    ]);
-
-    c.appendChild(el("div", "gym-tit", "🏆 Récords de sesión"));
-    const records: string[][] = [];
-    if (registros.length) {
-        const masSeries = [...registros].sort((x, y) => totalSeries(y.sesion) - totalSeries(x.sesion))[0];
-        records.push(["Sesión con más series",
-            `${totalSeries(masSeries.sesion)} series — ${fechaLegible(masSeries.sesion.fecha)} · ${masSeries.rutina.nombre}`]);
-        const conMin = registros.map(r => ({ ...r, minutos: Number(r.sesion.duracionMin) }))
-            .filter(r => Number.isFinite(r.minutos) && r.minutos > 0);
-        if (conMin.length) {
-            const larga = conMin.sort((x, y) => y.minutos - x.minutos)[0];
-            records.push(["Sesión más larga",
-                `${larga.minutos} min — ${fechaLegible(larga.sesion.fecha)} · ${larga.rutina.nombre}`]);
-        }
+    pintar();
+    if (semanas.length > 2 || meses.length > 1) {
+        const mas = btn("Ver más", "gym-est-mas", () => {
+            todo = !todo;
+            mas.textContent = todo ? "Ver menos" : "Ver más";
+            pintar();
+        });
+        caja.appendChild(mas);
     }
-    if (records.length) tablaEn(c, ["Récord", "Valor"], records.map(r => [r[0], el("b", null, r[1])]));
-    else c.appendChild(el("div", "opacity:.7;font-size:.86em;", "Registra sesiones para ver los récords."));
-}
+};
 
-function seccionSeguimientoEjercicio(c: HTMLElement, rutina: Rutina): void {
-    const ejercicios = ejerciciosConDatos(rutina);
-    const conHistorial = ejercicios.filter(e => (rutina.sesiones ?? []).some(s =>
-        esFechaValida(s.fecha) && (s.ejercicios ?? []).some(x => x.ejercicioId === e.id)));
-    const tit = el("div", "gym-tit");
-    tit.append(el("span", null, "Seguimiento por ejercicio"),
-        " — evolución, series y comparación con el plan");
-    c.appendChild(tit);
-
-    if (!conHistorial.length) {
-        c.appendChild(el("div", "opacity:.7;font-size:.86em;", "Todavía no hay series registradas."));
+const bloqueRecords = (
+    raiz: HTMLElement, registros: RegistroSesion[], origen: (r: RegistroSesion) => string,
+): void => {
+    const caja = tarjeta(raiz, "Récords de sesión");
+    caja.classList.add("gym-est-records");
+    if (!registros.length) {
+        caja.appendChild(el("div", "gym-est-vacio", "Registra tu primera sesión para ver los récords."));
         return;
     }
-
-    const cont = el("div");
-    const sel = el("select", "box-sizing:border-box;max-width:100%;min-width:220px;height:34px;min-height:34px;padding:4px 8px;border-radius:8px;border:1px solid var(--background-modifier-border);background:var(--background-secondary);color:var(--text-normal);font-size:.9em;");
-    const opTodosEjercicios = createEl("option");
-    opTodosEjercicios.value = "";
-    opTodosEjercicios.textContent = "Todos los ejercicios";
-    sel.appendChild(opTodosEjercicios);
-    for (const e of conHistorial) {
-        const o = createEl("option");
-        o.value = e.id; o.textContent = e.nombre;
-        sel.appendChild(o);
-    }
-    const selDia = el("select");
-    const opTodosDias = createEl("option");
-    opTodosDias.value = "";
-    opTodosDias.textContent = "Todos los días";
-    selDia.appendChild(opTodosDias);
-    const dias = [...new Set((rutina.sesiones ?? []).map(s => s.diaId).filter(Boolean))];
-    for (const id of dias) {
-        const o = createEl("option");
-        o.value = id;
-        o.textContent = nombreDia(rutina, id);
-        selDia.appendChild(o);
-    }
-    const inDesde = el("input");
-    inDesde.type = "date";
-    const inHasta = el("input");
-    inHasta.type = "date";
-    const botonHoy = el("button", "gym-mini", "📅 Hoy");
-    botonHoy.type = "button";
-    botonHoy.title = "Ver solo lo registrado hoy";
-    const envoltorio = el("div", "display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:8px;");
-    const campo = (titulo: string, control: HTMLElement, ancho: string): HTMLDivElement => {
-        const contenedor = el("div", `flex:1 1 ${ancho};min-width:0;`);
-        contenedor.append(el("div", "gym-et", titulo), control);
-        return contenedor;
+    const fila = (nombre: string, valor: string, r: RegistroSesion): void => {
+        const f = el("div", "gym-est-record");
+        const derecha = el("div");
+        derecha.append(el("b", null, valor), el("div", "gym-est-nota",
+            `${fechaLegible(r.sesion.fecha)} · ${origen(r)}`));
+        f.append(el("span", "gym-dato-k", nombre), derecha);
+        caja.appendChild(f);
     };
-    envoltorio.append(
-        campo("Ejercicio", sel, "200px"),
-        campo("Día", selDia, "150px"),
-        campo("Desde", inDesde, "130px"),
-        campo("Hasta", inHasta, "130px"),
-        botonHoy,
+    const masSeries = [...registros].sort((a, b) => totalSeries(b.sesion) - totalSeries(a.sesion))[0];
+    fila("Más series", `${totalSeries(masSeries.sesion)} series`, masSeries);
+    const larga = registros.filter(r => Number(r.sesion.duracionMin) > 0)
+        .sort((a, b) => Number(b.sesion.duracionMin) - Number(a.sesion.duracionMin))[0];
+    if (larga) fila("Sesión más larga", `${Number(larga.sesion.duracionMin)} min`, larga);
+};
+
+/* ---------- Ejercicios ---------- */
+
+type Entrada = EntradaHistorial & { rutinaId?: string; rutinaNombre?: string; diaNombre?: string };
+
+interface EjercicioEst {
+    clave: string;
+    ejercicioId: string;
+    nombre: string;
+    tipo: TipoEjercicio;
+    historial: Entrada[];
+}
+
+const tipoTexto = (tipo: TipoEjercicio): string =>
+    tipo === "peso" ? "Peso" : tipo === "tiempo" ? "Tiempo" : "Intervalo";
+
+const segundosEntrada = (h: Entrada): number =>
+    h.series.reduce((t, s) => t + (Number(s.duracionSeg) || 0), 0);
+
+/** Compara lo planificado con lo hecho. `cumplido` es falso si faltaron series. */
+const planContraHecho = (e: EjercicioEst, h: Entrada): { texto: string; cumplido: boolean } | null => {
+    const objetivo = h.sesion.ejercicios.find(x => x.ejercicioId === e.ejercicioId)?.objetivoPlan;
+    if (!objetivo) return null;
+    const delta = h.series.length - objetivo.series;
+    let texto = `${objetivo.series} planificadas, ${h.series.length} hechas`;
+    if (delta) texto += ` (${delta > 0 ? "+" : "−"}${Math.abs(delta)} ${Math.abs(delta) === 1 ? "serie" : "series"})`;
+    if (e.tipo === "peso" && objetivo.pesoObjetivo != null) {
+        const pesos = h.series.map(s => s.peso).filter((p): p is number => typeof p === "number" && Number.isFinite(p));
+        const min = pesos.length ? Math.min(...pesos) : null;
+        const max = pesos.length ? Math.max(...pesos) : null;
+        const rango = min == null || max == null ? "sin peso registrado"
+            : min === max ? pesoTexto(min) : `${pesoTexto(min)}–${pesoTexto(max)}`;
+        texto += ` · ${pesoTexto(objetivo.pesoObjetivo)} → ${rango}`;
+    }
+    return { texto, cumplido: delta >= 0 };
+};
+
+const tarjetaSesion = (
+    e: EjercicioEst, h: Entrada, conNombre: boolean,
+): HTMLDivElement => {
+    const t = el("div", "gym-tarjeta gym-est-tarjeta gym-est-sesion");
+    const ejercicioSesion = h.sesion.ejercicios.find(x => x.ejercicioId === e.ejercicioId);
+    const cab = el("div", "gym-est-cab");
+    const origen = [h.rutinaNombre, h.diaNombre || h.diaId].filter(Boolean).join(" · ");
+    cab.append(
+        el("b", null, fechaLegible(h.fecha)),
+        el("div", "gym-est-nota", conNombre ? `${e.nombre} · ${origen}` : origen),
     );
-    sel.value = conHistorial.some(e => e.id === filtroEjercicio) ? filtroEjercicio : "";
-    selDia.value = filtroDia;
-    filtroEjercicio = sel.value;
-    filtroDia = selDia.value;
-    inDesde.value = filtroDesde;
-    inHasta.value = filtroHasta;
-    c.appendChild(envoltorio);
-    c.appendChild(cont);
+    t.appendChild(cab);
+    if (ejercicioSesion?.ejercicioPlanificado) {
+        t.appendChild(el("div", "gym-est-nota", `Planificado: ${ejercicioSesion.ejercicioPlanificado.nombre}`));
+    }
 
-    const pintarEjercicio = () => {
-        cont.empty();
-        const info = ejercicios.find(e => e.id === sel.value) ?? null;
-        const historiales = (info ? [info] : conHistorial).flatMap(e =>
-            historialEjercicio(rutina, e.id)
-                .filter(h => esFechaValida(h.fecha)
-                    && (!selDia.value || h.diaId === selDia.value)
-                    && (!inDesde.value || h.fecha >= inDesde.value)
-                    && (!inHasta.value || h.fecha <= inHasta.value))
-                .map(h => ({ ejercicio: e, historial: h })))
-            .sort((a, b) => a.historial.fecha < b.historial.fecha ? -1
-                : a.historial.fecha > b.historial.fecha ? 1 : 0);
-        const hist = historiales.map(r => r.historial);
-        const sesionesFiltradas = (rutina.sesiones ?? []).filter(s =>
-            esFechaValida(s.fecha)
-            && (!selDia.value || s.diaId === selDia.value)
-            && (!inDesde.value || s.fecha >= inDesde.value)
-            && (!inHasta.value || s.fecha <= inHasta.value));
-        const registros = sesionesFiltradas.flatMap(s => (s.ejercicios ?? [])
-            .filter(e => !info || e.ejercicioId === info.id)
-            .map(e => ({ sesion: s, ejercicio: e })))
-            .sort((a, b) => a.sesion.fecha < b.sesion.fecha ? 1
-                : a.sesion.fecha > b.sesion.fecha ? -1 : 0);
-        const tipo = hist[hist.length - 1]?.tipoEjercicio;
-        const histTipo = tipo ? hist.filter(h => h.tipoEjercicio === tipo) : [];
-        if (info && histTipo.length) {
-            if (tipo === "peso") {
-                grafica(cont, [
-                    {
-                        nombre: `Mejor peso (${pesoActual()})`, color: CONFIG.NARANJA,
-                        puntos: histTipo.map(h => ({
-                            ts: tsDe(h.fecha), v: pesoMostrar(h.mejorPeso) ?? 0,
-                            titulo: `${pesoTexto(h.mejorPeso)} · ${fechaLegible(h.fecha)}`,
-                        })),
-                    },
-                    {
-                        nombre: "1RM estimado", color: CONFIG.AZUL,
-                        puntos: histTipo.map(h => ({
-                            ts: tsDe(h.fecha), v: pesoMostrar(h.oneRM) ?? 0,
-                            titulo: `${pesoTexto(h.oneRM)} · ${fechaLegible(h.fecha)}`,
-                        })),
-                    },
-                ]);
-            } else {
-                const esIntervalo = tipo === "intervalo";
-                grafica(cont, [{
-                    nombre: esIntervalo ? "Trabajo por sesión (s)" : "Mejor tiempo (s)",
-                    color: CONFIG.NARANJA,
-                    puntos: histTipo.map(h => {
-                        const segundos = esIntervalo
-                            ? h.series.reduce((total, serie) => total + (Number(serie.duracionSeg) || 0), 0)
-                            : h.mejorSeg;
-                        return {
-                            ts: tsDe(h.fecha), v: segundos,
-                            titulo: `${tiempoTexto(segundos)} · ${fechaLegible(h.fecha)}`,
-                        };
-                    }),
-                }], { fmt: v => `${Math.round(v)} s` });
-            }
-        } else if (info) {
-            cont.appendChild(el("div", "opacity:.7;font-size:.86em;", "Nada registrado con esos filtros."));
-        } else {
-            cont.appendChild(el("div", "opacity:.7;font-size:.86em;", "Selecciona un ejercicio para ver su evolución."));
-        }
+    (ejercicioSesion?.series ?? h.series).forEach((s, i) => {
+        if (!s.saltada && !serieConDatos(s)) return;
+        const fila = el("div", "gym-est-serie" + (s.saltada ? " saltada" : ""));
+        const texto = s.saltada ? "Saltada"
+            : e.tipo === "peso" ? `${s.reps ?? "–"} × ${pesoTexto(s.peso)}`
+                : ejercicioSesion?.repsPesoDuranteTiempo
+                    ? `${s.reps ?? "–"} × ${pesoTexto(s.peso)} · ${tiempoTexto(Number(s.duracionSeg) || 0)}`
+                    : tiempoTexto(Number(s.duracionSeg) || 0);
+        // textContent directo: el() cambiaría el signo «×» por un icono.
+        const valor = el("b");
+        valor.textContent = texto;
+        fila.append(
+            el("span", "gym-est-serie-n", `Serie ${i + 1}`),
+            valor,
+            el("span", "gym-est-check", s.saltada ? "" : "✓"),
+        );
+        t.appendChild(fila);
+    });
 
-        if (!registros.length) {
-            cont.appendChild(el("div", "opacity:.7;font-size:.86em;", "No hay registros con esos filtros."));
+    const plan = planContraHecho(e, h);
+    if (plan) t.appendChild(el("div", "gym-est-plan" + (plan.cumplido ? " cumplido" : ""), plan.texto));
+    const resumen = e.tipo === "peso"
+        ? `Volumen ${pesoTexto(h.volumen)}` + (h.oneRM ? ` · 1RM ${pesoTexto(h.oneRM)}` : "")
+        : `Trabajo ${tiempoTexto(segundosEntrada(h))}`;
+    t.appendChild(el("div", "gym-est-nota", resumen));
+    if (h.notas) t.appendChild(el("div", "gym-est-notas", h.notas));
+    return t;
+};
+
+const cifrasEjercicio = (raiz: HTMLElement, tipo: TipoEjercicio, historial: Entrada[]): void => {
+    if (tipo === "peso") {
+        const peso = Math.max(0, ...historial.map(h => h.mejorPeso));
+        const rm = Math.max(0, ...historial.map(h => h.oneRM));
+        const reps = Math.max(0, ...historial.map(h => h.mejorReps));
+        cifras(raiz, 2, [
+            ["Mejor peso", pesoTexto(peso || null), "naranja"],
+            ["1RM estimado", pesoTexto(rm || null), "azul"],
+            ["Más repeticiones", String(reps || "–"), "verde"],
+            ["Sesiones", String(historial.length), "violeta"],
+        ]);
+        return;
+    }
+    const tiempos = historial.map(h => tipo === "tiempo" ? h.mejorSeg : segundosEntrada(h));
+    const datos: [string, string, Tono][] = [
+        [tipo === "tiempo" ? "Mayor duración" : "Más trabajo", tiempoTexto(Math.max(0, ...tiempos)), "naranja"],
+        ["Trabajo acumulado", tiempoTexto(historial.reduce((t, h) => t + segundosEntrada(h), 0)), "azul"],
+        [tipo === "tiempo" ? "Series" : "Ciclos", String(historial.reduce((t, h) => t + h.series.length, 0)), "verde"],
+        ["Sesiones", String(historial.length), "violeta"],
+    ];
+    cifras(raiz, 2, datos);
+};
+
+const graficaEjercicio = (raiz: HTMLElement, tipo: TipoEjercicio, historial: Entrada[]): void => {
+    const caja = tarjeta(raiz, "Evolución", tipoTexto(tipo));
+    const titulo = (h: Entrada, valor: string): string => h.rutinaNombre ? `${valor} · ${h.rutinaNombre}` : valor;
+    const opciones = { alto: 200, ancho: 360 };
+    if (tipo === "peso") {
+        grafica(caja, [
+            {
+                nombre: `Mejor peso (${pesoActual()})`, color: CONFIG.NARANJA,
+                puntos: historial.map(h => ({
+                    ts: tsDe(h.fecha), v: pesoMostrar(h.mejorPeso) ?? 0,
+                    titulo: titulo(h, pesoTexto(h.mejorPeso)),
+                })),
+            },
+            {
+                nombre: "1RM estimado", color: CONFIG.AZUL,
+                puntos: historial.map(h => ({
+                    ts: tsDe(h.fecha), v: pesoMostrar(h.oneRM) ?? 0, titulo: titulo(h, pesoTexto(h.oneRM)),
+                })),
+            },
+        ], opciones);
+        return;
+    }
+    grafica(caja, [{
+        nombre: tipo === "tiempo" ? "Mejor duración (s)" : "Trabajo por sesión (s)",
+        color: CONFIG.NARANJA,
+        puntos: historial.map(h => {
+            const s = tipo === "tiempo" ? h.mejorSeg : segundosEntrada(h);
+            return { ts: tsDe(h.fecha), v: s, titulo: titulo(h, tiempoTexto(s)) };
+        }),
+    }], { ...opciones, fmt: v => `${Math.round(v)} s` });
+};
+
+/** Buscador, pastillas de ejercicios y detalle del elegido. */
+const exploradorEjercicios = (
+    raiz: HTMLElement, vista: Vista, ejercicios: EjercicioEst[],
+    visible: (h: Entrada) => boolean,
+): void => {
+    const buscador = el("input", "gym-est-busqueda");
+    buscador.type = "search";
+    buscador.placeholder = "Buscar ejercicio";
+    buscador.setAttribute("aria-label", "Buscar ejercicio");
+    const pastillas = el("div", "gym-est-chips gym-est-lista");
+    const detalle = el("div", "gym-est-panel");
+    raiz.append(buscador, pastillas, detalle);
+
+    const pintar = (): void => {
+        const q = buscador.value.trim().toLocaleLowerCase("es");
+        const lista = ejercicios
+            .map(e => ({ ...e, historial: e.historial.filter(visible) }))
+            .filter(e => e.historial.length
+                && (!q || `${e.nombre} ${tipoTexto(e.tipo)}`.toLocaleLowerCase("es").includes(q)));
+        pastillas.empty();
+        detalle.empty();
+        if (!lista.length) {
+            detalle.appendChild(el("div", "gym-est-vacio",
+                ejercicios.length ? "No hay registros con esos filtros." : "Todavía no hay series registradas."));
             return;
         }
-        const cabecera = info
-            ? ["Fecha", "Día", "Series", "Plan vs. realizado", "Volumen / tiempo", "Notas"]
-            : ["Fecha", "Día", "Ejercicio", "Series", "Plan vs. realizado", "Volumen / tiempo", "Notas"];
-        const filas = registros.map(({ sesion, ejercicio }) => {
-            const tipo = tipoEjercicioDe(ejercicio);
-            const esPeso = tipo === "peso";
-            const seriesOriginales = ejercicio.series ?? [];
-            const seriesHechas = seriesOriginales.filter(s => !s.saltada && serieConDatos(s));
-            const seriesTxt = seriesOriginales.map(s => s.saltada
-                ? "⏭ saltada"
-                : esPeso
-                    ? `${s.reps ?? "–"}×${pesoTexto(s.peso)}`
-                    : ejercicio.repsPesoDuranteTiempo
-                        ? `${s.reps ?? "–"}×${pesoTexto(s.peso)} · ${s.duracionSeg ?? "–"} s`
-                        : `${s.duracionSeg ?? "–"} s`).join(" · ") || "–";
-            const objetivo = ejercicio.objetivoPlan;
-            let diferencia = "Sin objetivo guardado";
-            if (objetivo) {
-                const diferenciaSeries = seriesHechas.length - objetivo.series;
-                diferencia = `${objetivo.series} planificadas → ${seriesHechas.length} hechas`;
-                if (diferenciaSeries) {
-                    diferencia += ` (${diferenciaSeries > 0 ? "+" : "−"}${Math.abs(diferenciaSeries)} series)`;
-                }
-                if (esPeso && objetivo.pesoObjetivo != null) {
-                    const pesos = seriesHechas.map(s => s.peso).filter((peso): peso is number =>
-                        typeof peso === "number" && Number.isFinite(peso));
-                    const min = pesos.length ? Math.min(...pesos) : null;
-                    const max = pesos.length ? Math.max(...pesos) : null;
-                    const rango = min == null || max == null ? "sin peso registrado"
-                        : min === max ? pesoTexto(min) : `${pesoTexto(min)}–${pesoTexto(max)}`;
-                    diferencia += ` · ${pesoTexto(objetivo.pesoObjetivo)} → ${rango}`;
-                }
-            }
-            const duracion = segundosEjercicio(ejercicio);
-            const volumen = esPeso ? pesoTexto(volumenEjercicio(ejercicio)) : duracion ? tiempoTexto(duracion) : "–";
-            const fila = [
-                fechaLegible(sesion.fecha),
-                nombreDia(rutina, sesion.diaId),
-                (ejercicio.nombre || ejercicios.find(e => e.id === ejercicio.ejercicioId)?.nombre || ejercicio.ejercicioId) +
-                    (ejercicio.ejercicioPlanificado
-                        ? ` · planificado: ${ejercicio.ejercicioPlanificado.nombre}` : ""),
-                seriesTxt,
-                diferencia,
-                volumen,
-                ejercicio.notas ?? "",
-            ];
-            return info ? fila.filter((_, indice) => indice !== 2) : fila;
-        });
-        tablaEn(cont, cabecera, filas, { filasVisibles: 10 });
-    };
-    const esHoy = (): boolean => inDesde.value === hoy() && inHasta.value === hoy();
-    const refrescarHoy = (): void => {
-        botonHoy.classList.toggle("activo", esHoy());
-        ponerTextoConIconos(botonHoy, esHoy() ? "✕ Quitar" : "📅 Hoy");
-        botonHoy.title = esHoy() ? "Quitar el filtro de hoy" : "Ver solo lo registrado hoy";
-    };
-    const guardarFiltros = (): void => {
-        filtroEjercicio = sel.value;
-        filtroDia = selDia.value;
-        filtroDesde = inDesde.value;
-        filtroHasta = inHasta.value;
-    };
-    botonHoy.onclick = () => {
-        if (esHoy()) {
-            inDesde.value = "";
-            inHasta.value = "";
-        } else {
-            inDesde.value = hoy();
-            inHasta.value = hoy();
+        const actual = lista.find(e => e.clave === vista.ejercicio);
+        const todos = vista.ejercicio === TODOS;
+        const elegido = todos ? null : actual ?? lista[0];
+        const repetido = (e: EjercicioEst): boolean => lista.filter(x => x.nombre === e.nombre).length > 1;
+        for (const e of lista) {
+            pastillas.appendChild(chip(repetido(e) ? `${e.nombre} (${tipoTexto(e.tipo)})` : e.nombre,
+                e.clave === elegido?.clave, () => { vista.ejercicio = e.clave; pintar(); }));
         }
-        guardarFiltros();
-        refrescarHoy();
-        pintarEjercicio();
-    };
-    [sel, selDia, inDesde, inHasta].forEach(control => {
-        control.onchange = () => {
-            guardarFiltros();
-            refrescarHoy();
-            pintarEjercicio();
-        };
-    });
-    refrescarHoy();
-    pintarEjercicio();
-}
+        pastillas.appendChild(chip("Todos", todos, () => { vista.ejercicio = TODOS; pintar(); }));
 
-export function seccionMedidas(
-    c: HTMLElement, medidas: LecturaNota<MedidasDatos>, { titulo = true }: { titulo?: boolean } = {},
-): void {
-    if (titulo) {
-        const tit = el("div", "gym-tit");
-        tit.append(el("span", null, "Medidas e IMC"), " — peso corporal y evolución");
-        c.appendChild(tit);
-    }
-    const regs = (medidas.datos?.registros ?? []).filter(r => esFechaValida(r.fecha) && Number.isFinite(Number(r.pesoKg)));
-    const u = ultimaMedida(medidas.datos);
-    if (!regs.length) {
-        c.appendChild(el("div", "opacity:.7;font-size:.86em;", "Sin medidas todavía: usa el botón «⚖️ Registrar medidas»."));
+        if (elegido) {
+            cifrasEjercicio(detalle, elegido.tipo, elegido.historial);
+            graficaEjercicio(detalle, elegido.tipo, elegido.historial);
+        }
+        const sesiones = (elegido ? [elegido] : lista)
+            .flatMap(e => e.historial.map(h => ({ e, h })))
+            .sort((a, b) => b.h.fecha.localeCompare(a.h.fecha));
+        const contenedor = el("div", "gym-est-panel");
+        detalle.appendChild(contenedor);
+        let mostradas = 0;
+        const mas = btn("Ver más sesiones", "gym-est-mas", null);
+        const anadir = (): void => {
+            for (const { e, h } of sesiones.slice(mostradas, mostradas + 6)) {
+                contenedor.appendChild(tarjetaSesion(e, h, todos));
+            }
+            mostradas += 6;
+            if (mostradas >= sesiones.length) mas.remove();
+        };
+        mas.onclick = anadir;
+        detalle.appendChild(mas);
+        anadir();
+    };
+    buscador.oninput = pintar;
+    pintar();
+};
+
+/* ---------- Cuerpo ---------- */
+
+const seccionMedidas = (
+    raiz: HTMLElement, medidas: LecturaNota<MedidasDatos>, alRegistrar?: () => void,
+): void => {
+    const registrar = (): void => {
+        if (alRegistrar) raiz.appendChild(btn("⚖️ Registrar medidas", "primario gym-btn-ancho", alRegistrar));
+    };
+    if (medidas.error) {
+        raiz.appendChild(el("div", "gym-error-vista", `⚠️ No pude cargar las medidas: ${medidas.error}`));
         return;
     }
-    const kpis = el("div", "display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;");
-
+    const regs = (medidas.datos?.registros ?? [])
+        .filter(r => esFechaValida(r.fecha) && Number.isFinite(Number(r.pesoKg)));
+    if (!regs.length) {
+        raiz.appendChild(el("div", "gym-est-vacio", "Sin medidas todavía."));
+        registrar();
+        return;
+    }
+    const u = ultimaMedida(medidas.datos);
     const deltaKg = regs.length > 1 ? Number(regs[regs.length - 1].pesoKg) - Number(regs[0].pesoKg) : 0;
-
     const delta = (deltaKg < 0 ? -1 : 1) * (pesoMostrar(Math.abs(deltaKg)) ?? 0);
-    kpis.appendChild(KPI("Peso actual", pesoTexto(u.pesoKg), CONFIG.NARANJA, u.fecha ? `medida el ${fechaLegible(u.fecha)}` : ""));
-    kpis.appendChild(KPI("Talla", tallaTexto(u.tallaCm), CONFIG.AZUL, "se hereda si no se repite"));
-    kpis.appendChild(KPI("IMC", u.imc ? decimal(u.imc) : "–", u.imc ? (u.imc < 25 ? CONFIG.VERDE : CONFIG.NARANJA) : "var(--text-muted)",
-        `${regs.length} medidas`));
-    kpis.appendChild(KPI("Δ desde el inicio", `${delta > 0 ? "+" : ""}${decimal(delta, 1)} ${pesoActual()}`, delta <= 0 ? CONFIG.VERDE : CONFIG.NARANJA,
-        `primera medida: ${pesoTexto(regs[0].pesoKg)}`));
-    c.appendChild(kpis);
-    grafica(c, [{
+    cifras(raiz, 2, [
+        ["Peso actual", pesoTexto(u.pesoKg), "azul", u.fecha ? `medida el ${fechaLegible(u.fecha)}` : ""],
+        ["IMC", u.imc ? decimal(u.imc) : "–", u.imc && u.imc >= 25 ? "naranja" : "verde", `${regs.length} medidas`],
+        ["Talla", tallaTexto(u.tallaCm), "violeta"],
+        ["Desde el inicio", `${delta > 0 ? "+" : ""}${decimal(delta, 1)} ${pesoActual()}`,
+            delta <= 0 ? "verde" : "naranja", `primera: ${pesoTexto(regs[0].pesoKg)}`],
+    ]);
+    const caja = tarjeta(raiz, "Peso");
+    grafica(caja, [{
         nombre: `Peso (${pesoActual()})`, color: CONFIG.VERDE,
         puntos: regs.map(r => ({ ts: tsDe(r.fecha), v: pesoMostrar(r.pesoKg) ?? 0, titulo: pesoTexto(r.pesoKg) })),
-    }], { alto: 160, fmt: v => decimal(v, 1) });
+    }], { alto: 190, ancho: 360, fmt: v => decimal(v, 1) });
+    registrar();
+};
+
+/* ---------- Estadísticas de una rutina ---------- */
+
+const constancia = (raiz: HTMLElement, rutina: Rutina): void => {
+    const actual = semanaActual(rutina);
+    if (actual < 1) return;
+    const filas: HTMLDivElement[] = [];
+    for (let semana = Math.max(1, actual - 5); semana <= actual; semana++) {
+        const desde = sumarDias(rutina.inicio, (semana - 1) * 7);
+        let hasta = sumarDias(desde, 6);
+        if (esFechaValida(rutina.fin) && hasta > rutina.fin) hasta = rutina.fin;
+        const dias = programados(rutina, desde, hasta);
+        if (!dias.length) continue;
+        const fila = el("div", "gym-est-semana");
+        const puntos = el("div", "gym-est-puntos");
+        let hechos = 0;
+        for (const p of dias) {
+            const hecho = sesionesEn(rutina, p.fecha).length > 0;
+            if (hecho) hechos++;
+            const punto = el("span", "gym-est-punto" + (hecho ? " hecho" : ""));
+            punto.title = `${fechaLegible(p.fecha)}: ${hecho ? "hecho" : "sin registrar"}`;
+            puntos.appendChild(punto);
+        }
+        puntos.setAttribute("role", "img");
+        puntos.setAttribute("aria-label", `${hechos} de ${dias.length} días hechos`);
+        fila.append(el("span", "gym-dato-k", `Semana ${semana}`), puntos);
+        filas.push(fila);
+    }
+    if (!filas.length) return;
+    tarjeta(raiz, "Constancia").append(...filas);
+};
+
+export function seccionEstadisticas(
+    c: HTMLElement, rutina: Rutina, medidas: LecturaNota<MedidasDatos>, alRegistrarMedidas?: () => void,
+    alVerCorrecciones?: () => void,
+): void {
+    if (vistaRutina.rutinaId !== rutina.id) {
+        vistaRutina = { pestana: "resumen", filtros: filtrosVacios(), ejercicio: null, rutinaId: rutina.id };
+    }
+    const vista = vistaRutina;
+    const registros = registrosDe([rutina]);
+    const semana = semanaActual(rutina);
+    const total = semanasTotales(rutina);
+    const textoSemana = `${semana} de ${total || "?"}`;
+
+    const resumen = (panel: HTMLElement): void => {
+        if (esLibre(rutina)) {
+            const res = resumenLibre(rutina);
+            destacado(panel, anillo(total ? semana / total * 100 : 0, String(res.dias), "días", "naranja"), [
+                ["Sesiones", String(registros.length), "verde"],
+                ["Racha", `${res.racha} semanas`, "naranja"],
+                ["Mejor racha", `${res.mejorRacha} semanas`],
+                ["Semana", textoSemana, "naranja"],
+            ]);
+        } else {
+            const a = adherencia(rutina);
+            const pct = Number.isFinite(a.pct) ? a.pct : 0;
+            destacado(panel, anillo(pct, Number.isFinite(a.pct) ? `${Math.round(a.pct)}%` : "–", "adherencia", "verde"), [
+                ["Sesiones", String(registros.length), "verde"],
+                ["Días cumplidos", `${a.hechas} de ${a.programadas}`],
+                ["Racha", `${a.racha || 0} seguidas`, "naranja"],
+                ["Mejor racha", String(a.mejorRacha || 0)],
+                ["Semana", textoSemana, "naranja"],
+            ]);
+            constancia(panel, rutina);
+        }
+        bloquesSesiones(panel, registros, r => nombreDia(rutina, r.sesion.diaId));
+        bloqueRecords(panel, registros, r => nombreDia(rutina, r.sesion.diaId));
+        if (alVerCorrecciones) {
+            panel.appendChild(btn("🕘 Historial de correcciones", "gym-btn-ancho", alVerCorrecciones));
+        }
+    };
+
+    const ejercicios = (panel: HTMLElement): void => {
+        const porClave = new Map<string, EjercicioEst>();
+        for (const e of ejerciciosConDatos(rutina)) {
+            for (const h of historialEjercicio(rutina, e.id)) {
+                if (!esFechaValida(h.fecha)) continue;
+                const clave = `${e.id}\u0000${h.tipoEjercicio}`;
+                const actual = porClave.get(clave) ?? {
+                    clave, ejercicioId: e.id, nombre: e.nombre || e.id, tipo: h.tipoEjercicio, historial: [],
+                };
+                actual.historial.push({ ...h, diaNombre: nombreDia(rutina, h.diaId) });
+                porClave.set(clave, actual);
+            }
+        }
+        const f = vista.filtros;
+        const repintar = (): void => { panel.empty(); ejercicios(panel); };
+        const dias = [...new Set(registros.map(r => r.sesion.diaId).filter(Boolean))];
+        if (dias.length > 1) {
+            const fila = el("div", "gym-est-chips");
+            for (const [id, texto] of [["", "Todos los días"], ...dias.map(d => [d, nombreDia(rutina, d)])]) {
+                fila.appendChild(chip(texto, f.dia === id, () => { f.dia = id; repintar(); }));
+            }
+            panel.appendChild(fila);
+        }
+        chipsPeriodo(panel, f, [["hoy", "Hoy"], ["4s", "4 semanas"], ["fechas", "Fechas"]], repintar);
+        exploradorEjercicios(panel, vista, [...porClave.values()],
+            h => enRango(h.fecha, f) && (!f.dia || h.diaId === f.dia));
+    };
+
+    const contenedor = el("div", "gym-est");
+    c.appendChild(contenedor);
+    subPestanas(contenedor, vista, {
+        resumen, ejercicios, cuerpo: panel => seccionMedidas(panel, medidas, alRegistrarMedidas),
+    });
 }
 
-function seccionRecords(c: HTMLElement, rutina: Rutina, sesiones: Sesion[]): void {
-    const tit = el("div", "gym-tit");
-    tit.append(el("span", null, "🏆 Récords de sesión"));
-    c.appendChild(tit);
-    const filas: string[][] = [];
+/* ---------- Estadísticas globales (Inicio) ---------- */
 
-    if (sesiones.length) {
-        const masSeries = [...sesiones].sort((a, b) => totalSeries(b) - totalSeries(a))[0];
-        filas.push(["Sesión con más series", `${totalSeries(masSeries)} series — ${fechaLegible(masSeries.fecha)}`]);
-        const conMin = sesiones.map(s => ({ s, m: Number(s.duracionMin) })).filter(x => Number.isFinite(x.m) && x.m > 0);
-        if (conMin.length) {
-            const larga = [...conMin].sort((a, b) => b.m - a.m)[0];
-            filas.push(["Sesión más larga", `${larga.m} min — ${fechaLegible(larga.s.fecha)}`]);
-        }
-    }
-    if (!filas.length) {
-        c.appendChild(el("div", "opacity:.7;font-size:.86em;", "Registra tu primera sesión para ver los récords."));
+export async function pintarEstadisticasGlobales(cont: HTMLElement, alRegistrarMedidas?: () => void): Promise<void> {
+    let progresion: ProgresionEjercicioGlobal[];
+    try {
+        progresion = await progresionGlobal();
+    } catch (err: unknown) {
+        console.error("[Gym Stone progresión]", err);
+        cont.appendChild(el("div", "gym-error-vista",
+            `⚠️ No pude cargar el historial de progresión: ${msgError(err)}`));
         return;
     }
-    tablaEn(c, ["Récord", "Valor"], filas.slice(0, 14).map(f => [f[0], el("b", null, f[1])]));
+    const [{ indice, error }, medidas] = await Promise.all([leerIndice(), leerMedidas()]);
+    if (error) cont.appendChild(el("div", "gym-error-vista", `⚠️ No pude leer algunos archivos de rutina: ${error}`));
+    const lecturas = await Promise.all(indice.rutinas.map(r => leerRutina(r.id)));
+    const rutinas: Rutina[] = [];
+    for (const lectura of lecturas) {
+        if (lectura.error || !lectura.datos) {
+            cont.appendChild(el("div", "gym-error-vista",
+                `⚠️ No pude incluir una rutina en el resumen global: ${lectura.error ?? "archivo vacío"}`));
+        } else rutinas.push(lectura.datos);
+    }
+
+    const vista = vistaGlobal;
+    const f = vista.filtros;
+    if (f.rutina && !indice.rutinas.some(r => r.id === f.rutina)) f.rutina = "";
+    const todos = registrosDe(rutinas);
+    const enFiltro = (rutinaId: string | undefined, fecha: string): boolean =>
+        (!f.rutina || rutinaId === f.rutina) && enRango(fecha, f);
+
+    const filtros = (panel: HTMLElement, repintar: () => void): void => {
+        const selector = el("select", "gym-est-selector" + (f.rutina ? " activo" : ""));
+        selector.setAttribute("aria-label", "Rutina");
+        for (const { id, nombre } of [{ id: "", nombre: "Todas las rutinas" },
+            ...[...indice.rutinas].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))]) {
+            const opcion = el("option");
+            opcion.value = id;
+            opcion.textContent = nombre;
+            selector.appendChild(opcion);
+        }
+        selector.value = f.rutina;
+        selector.onchange = () => { f.rutina = selector.value; repintar(); };
+        chipsPeriodo(panel, f, [["4s", "4 semanas"], ["3m", "3 meses"], ["fechas", "Fechas"]], repintar, selector);
+    };
+
+    const resumen = (panel: HTMLElement): void => {
+        const repintar = (): void => { panel.empty(); resumen(panel); };
+        const lunes = lunesDe(hoy());
+        const semana = todos.filter(r => r.sesion.fecha >= lunes && r.sesion.fecha <= hoy()).length;
+        const previstas = rutinas.filter(r => r.estado === "activa" && !esLibre(r))
+            .reduce((t, r) => t + (r.dias ?? []).reduce((n, d) => n + (d.diasSemana ?? []).length, 0), 0);
+        const cuenta = (estado: string): string => String(indice.rutinas.filter(r => r.estado === estado).length);
+        destacado(panel, anillo(previstas ? semana / previstas * 100 : semana ? 100 : 0,
+            String(semana), "esta semana", "naranja"), [
+            ["Sesiones totales", String(todos.length), "verde"],
+            ["Rutinas", String(indice.rutinas.length), "naranja"],
+            ["Activas", cuenta("activa"), "verde"],
+            ["En pausa", cuenta("pausada")],
+            ["Finalizadas", cuenta("finalizada"), "azul"],
+        ]);
+        filtros(panel, repintar);
+        const registros = todos.filter(r => enFiltro(r.rutina.id, r.sesion.fecha));
+        const origen = (r: RegistroSesion): string => r.rutina.nombre || "Rutina";
+        bloquesSesiones(panel, registros, r => `${origen(r)} · ${nombreDia(r.rutina, r.sesion.diaId)}`);
+        bloqueRecords(panel, registros, origen);
+    };
+
+    const ejercicios = (panel: HTMLElement): void => {
+        const repintar = (): void => { panel.empty(); ejercicios(panel); };
+        filtros(panel, repintar);
+        exploradorEjercicios(panel, vista, progresion.map(e => ({
+            clave: `${e.ejercicioId}\u0000${e.tipoEjercicio}`,
+            ejercicioId: e.ejercicioId, nombre: e.nombre, tipo: e.tipoEjercicio, historial: e.historial,
+        })), h => enFiltro(h.rutinaId, h.fecha));
+    };
+
+    const contenedor = el("div", "gym-est");
+    cont.appendChild(contenedor);
+    subPestanas(contenedor, vista, {
+        resumen, ejercicios, cuerpo: panel => seccionMedidas(panel, medidas, alRegistrarMedidas),
+    });
 }

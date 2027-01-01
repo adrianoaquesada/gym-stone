@@ -25,14 +25,16 @@ const svgEl = (doc: Document, tag: string, attrs: Record<string, string>): SVGEl
 export const grafica = (
     raiz: HTMLElement,
     series: SerieGrafica[],
-    { alto = 200, fmt = (v: number) => decimal(v, 0) }: { alto?: number; fmt?: (v: number) => string } = {},
+    { alto = 200, ancho = 760, fmt = (v: number) => decimal(v, 0) }: {
+        alto?: number; ancho?: number; fmt?: (v: number) => string;
+    } = {},
 ): void => {
     const pts = series.flatMap(s => s.puntos);
     if (!pts.length) { raiz.appendChild(el("div")); return; }
 
     const envoltorio = el("div", "gym-graf-env");
 
-    const W = 760, H = alto, mg = { t: 14, r: 18, b: 26, l: 48 };
+    const W = ancho, H = alto, mg = { t: 14, r: 18, b: 26, l: 48 };
     const iw = W - mg.l - mg.r, ih = H - mg.t - mg.b;
     const tMin = Math.min(...pts.map(p => p.ts)), tMax = Math.max(...pts.map(p => p.ts));
 

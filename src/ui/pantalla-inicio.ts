@@ -12,7 +12,7 @@ import { btn, confirmar, el, toast } from "./componentes";
 import { pintarNavegacion, pintarTituloSeccion, type BotonNav } from "./cabecera";
 import { pintarGestionEjercicios } from "./ejercicios-ui";
 import { formularioMedidas } from "./registro";
-import { pintarResumenProgresion } from "./progresion";
+import { pintarEstadisticasGlobales } from "./estadisticas";
 import {
     elegirDiaGuiada, prepararBotonSesionGuiada, retomarSesionGuiadaMinimizada,
 } from "./sesion-guiada";
@@ -51,10 +51,7 @@ export class PantallaInicio {
         if (this.seccion === "estadisticas") {
             const contenido = el("div", "gym-inicio-contenido");
             cont.appendChild(contenido);
-            return pintarResumenProgresion(contenido, {
-                estadisticasGlobales: true,
-                alRegistrarMedidas: () => void this.abrirMedidas(),
-            });
+            return pintarEstadisticasGlobales(contenido, () => void this.abrirMedidas());
         }
         return this.pintarRutinas(cont);
     }

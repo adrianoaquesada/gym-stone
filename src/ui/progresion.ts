@@ -1,20 +1,17 @@
 import { CONFIG } from "../config";
 import {
-    leerIndice, leerMedidas, leerRutina, progresionGlobal, type EntradaHistorialGlobal, type ProgresionEjercicioGlobal,
+    progresionGlobal, type EntradaHistorialGlobal, type ProgresionEjercicioGlobal,
 } from "../datos";
-import type { IndiceRutina, LecturaNota, MedidasDatos, Rutina, TipoEjercicio } from "../tipos";
+import type { TipoEjercicio } from "../tipos";
 import { fechaLegible, msgError, tsDe } from "../util";
 import { pesoActual, pesoMostrar, pesoTexto } from "../unidades";
-import { btn, el, KPI } from "./componentes";
+import { el, KPI } from "./componentes";
 import { pintarNavegacion, pintarTituloSeccion, type BotonNav } from "./cabecera";
 import { grafica } from "./grafica";
-import { seccionMedidas, seccionResumenGlobalSesiones } from "./estadisticas";
 
 interface OpcionesProgresion {
     rutinaId?: string | null;
     alVolver?: () => void;
-    estadisticasGlobales?: boolean;
-    alRegistrarMedidas?: () => void;
 }
 
 const tipoTexto = (tipo: TipoEjercicio): string =>
@@ -45,14 +42,8 @@ export async function pintarResumenProgresion(
     cont: HTMLElement, opciones: OpcionesProgresion = {},
 ): Promise<void> {
     cont.empty();
-    const { rutinaId, alVolver, estadisticasGlobales = false, alRegistrarMedidas } = opciones;
-    let rutinasDisponibles: IndiceRutina[] = [];
-    let medidasGlobal: LecturaNota<MedidasDatos> | null = null;
-    pintarTituloSeccion(cont,
-        estadisticasGlobales ? "📊 Estadísticas" : "📈 Progresión",
-        estadisticasGlobales
-            ? "resumen de rutinas, medidas y evolución de tus ejercicios"
-            : "evolución de tus ejercicios a lo largo del tiempo");
+    const { rutinaId, alVolver } = opciones;
+    pintarTituloSeccion(cont, "📈 Progresión", "evolución de tus ejercicios a lo largo del tiempo");
     let ejercicios: ProgresionEjercicioGlobal[];
     try {
         ejercicios = await progresionGlobal();
@@ -61,43 +52,6 @@ export async function pintarResumenProgresion(
         cont.appendChild(el("div", "gym-error-vista",
             `⚠️ No pude cargar el historial de progresión: ${msgError(err)}`));
         return;
-    }
-
-    if (estadisticasGlobales) {
-        const [{ indice, error }, medidas] = await Promise.all([leerIndice(), leerMedidas()]);
-        medidasGlobal = medidas;
-        if (error) {
-            cont.appendChild(el("div", "gym-error-vista", `⚠️ No pude leer algunos archivos de rutina: ${error}`));
-        } else {
-            rutinasDisponibles = indice.rutinas;
-        }
-        cont.appendChild(el("div", "gym-tit", "Resumen global"));
-        const resumenGlobal = el("div", "gym-kpis");
-        const activas = indice.rutinas.filter(r => r.estado === "activa").length;
-        const pausadas = indice.rutinas.filter(r => r.estado === "pausada").length;
-        const finalizadas = indice.rutinas.filter(r => r.estado === "finalizada").length;
-        const sesiones = indice.rutinas.reduce((total, r) => total + r.sesiones, 0);
-        resumenGlobal.append(
-            KPI("Rutinas", String(indice.rutinas.length), CONFIG.NARANJA),
-            KPI("Activas", String(activas), CONFIG.VERDE),
-            KPI("En pausa", String(pausadas), "var(--text-muted)"),
-            KPI("Finalizadas", String(finalizadas), CONFIG.AZUL),
-            KPI("Sesiones registradas", String(sesiones), CONFIG.VERDE),
-        );
-        cont.appendChild(resumenGlobal);
-
-        const lecturas = await Promise.all(indice.rutinas.map(r => leerRutina(r.id)));
-        const rutinasGlobales: Rutina[] = [];
-        for (const lectura of lecturas) {
-            if (lectura.error || !lectura.datos) {
-                cont.appendChild(el("div", "gym-error-vista",
-                    `⚠️ No pude incluir una rutina en el resumen global: ${lectura.error ?? "archivo vacío"}`));
-                continue;
-            }
-            rutinasGlobales.push(lectura.datos);
-        }
-        seccionResumenGlobalSesiones(cont, rutinasGlobales);
-        cont.appendChild(el("div", "gym-tit", "Seguimiento por ejercicio"));
     }
 
     let modo: "global" | "rutina" = rutinaId ? "rutina" : "global";
@@ -152,43 +106,6 @@ export async function pintarResumenProgresion(
     busqueda.setAttribute("aria-label", "Buscar ejercicio");
     cont.appendChild(busqueda);
 
-    let rutinaFiltro = "";
-    let desde = "";
-    let hasta = "";
-    let filtroGlobal: HTMLDivElement | null = null;
-    let selRutina: HTMLSelectElement | null = null;
-    let inDesde: HTMLInputElement | null = null;
-    let inHasta: HTMLInputElement | null = null;
-    if (estadisticasGlobales) {
-        selRutina = el("select");
-        const todasRutinas = el("option");
-        todasRutinas.value = "";
-        todasRutinas.textContent = "Todas las rutinas";
-        selRutina.appendChild(todasRutinas);
-        for (const { id, nombre } of [...rutinasDisponibles].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))) {
-            const opcion = el("option");
-            opcion.value = id;
-            opcion.textContent = nombre;
-            selRutina.appendChild(opcion);
-        }
-        inDesde = el("input");
-        inDesde.type = "date";
-        inHasta = el("input");
-        inHasta.type = "date";
-        filtroGlobal = el("div", "display:flex;gap:10px;flex-wrap:wrap;margin:8px 0;");
-        const campo = (titulo: string, control: HTMLElement, ancho: string): HTMLDivElement => {
-            const campoEl = el("div", `flex:1 1 ${ancho};min-width:0;`);
-            campoEl.append(el("div", "gym-et", titulo), control);
-            return campoEl;
-        };
-        filtroGlobal.append(
-            campo("Rutina", selRutina, "180px"),
-            campo("Desde", inDesde, "130px"),
-            campo("Hasta", inHasta, "130px"),
-        );
-        cont.appendChild(filtroGlobal);
-    }
-
     const explorador = el("div", "gym-progresion-explorador");
     const lista = el("div", "gym-progresion-lista");
     lista.setAttribute("aria-label", "Ejercicios con progresión");
@@ -198,10 +115,7 @@ export async function pintarResumenProgresion(
 
     const historialVisible = (ejercicio: ProgresionEjercicioGlobal): ProgresionEjercicioGlobal["historial"] =>
         ejercicio.historial.filter(h =>
-            (modo === "global" || h.rutinaId === rutinaId)
-            && (!rutinaFiltro || h.rutinaId === rutinaFiltro)
-            && (!desde || h.fecha >= desde)
-            && (!hasta || h.fecha <= hasta));
+            modo === "global" || h.rutinaId === rutinaId);
 
     const visibles = (): ProgresionEjercicioGlobal[] => {
         const q = consulta.trim().toLocaleLowerCase("es");
@@ -353,15 +267,11 @@ export async function pintarResumenProgresion(
     const pintarLista = (): void => {
         const disponibles = visibles();
         resumen.empty();
-        if (estadisticasGlobales) {
-            resumen.append(KPI("Ejercicios con registros", String(disponibles.length), CONFIG.NARANJA));
-        } else {
-            const sesiones = disponibles.reduce((total, e) => total + historialVisible(e).length, 0);
-            resumen.append(
-                KPI("Ejercicios", String(disponibles.length), CONFIG.NARANJA),
-                KPI("Sesiones registradas", String(sesiones), CONFIG.VERDE),
-            );
-        }
+        const sesiones = disponibles.reduce((total, e) => total + historialVisible(e).length, 0);
+        resumen.append(
+            KPI("Ejercicios", String(disponibles.length), CONFIG.NARANJA),
+            KPI("Sesiones registradas", String(sesiones), CONFIG.VERDE),
+        );
         lista.empty();
         if (!disponibles.length) {
             lista.appendChild(el("div", "gym-progresion-vacia",
@@ -396,30 +306,5 @@ export async function pintarResumenProgresion(
     };
 
     busqueda.oninput = () => { consulta = busqueda.value; pintarLista(); };
-    if (selRutina && inDesde && inHasta) {
-        selRutina.onchange = () => {
-            rutinaFiltro = selRutina?.value ?? "";
-            pintarLista();
-        };
-        inDesde.onchange = () => {
-            desde = inDesde?.value ?? "";
-            pintarLista();
-        };
-        inHasta.onchange = () => {
-            hasta = inHasta?.value ?? "";
-            pintarLista();
-        };
-    }
     pintarLista();
-    if (estadisticasGlobales && medidasGlobal) {
-        const tituloMedidas = el("div", "gym-tit");
-        tituloMedidas.append(el("span", null, "Medidas e IMC"));
-        if (alRegistrarMedidas) tituloMedidas.appendChild(btn("⚖️ Registrar medidas", "primario", alRegistrarMedidas));
-        cont.appendChild(tituloMedidas);
-        if (medidasGlobal.error) {
-            cont.appendChild(el("div", "gym-error-vista", `⚠️ No pude cargar las medidas: ${medidasGlobal.error}`));
-        } else {
-            seccionMedidas(cont, medidasGlobal, { titulo: false });
-        }
-    }
 }
