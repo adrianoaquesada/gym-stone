@@ -139,7 +139,7 @@ export class PantallaInicio {
         const libre = r != null && esLibre(r);
         const racha = r ? (esLibre(r) ? resumenLibre(r).racha : adherencia(r).racha) : 0;
         cifra(racha > 0 ? "racha" : "racha fria", "Racha", r ? String(racha) : "–", libre ? "semanas" : "");
-        if (r) setIcon(fila.lastElementChild!.querySelector<HTMLElement>(".gym-cifra-v")!.createSpan({ cls: "gym-racha-icono" }),
+        if (r) setIcon(fila.lastElementChild!.querySelector<HTMLElement>(".gym-cifra-v")!.createSpan({ cls: `gym-racha-icono ${racha <= 0 ? "n0" : racha < 3 ? "n1" : racha < 7 ? "n2" : racha < 14 ? "n3" : "n4"}` }),
             racha > 0 ? "flame" : "snowflake");
     }
 

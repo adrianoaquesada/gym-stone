@@ -1541,3 +1541,10 @@ body.is-phone.has-native-chrome .gym-pie-fijo { bottom:calc(var(--navbar-height,
 .gym-cifra-v { display:flex; align-items:center; gap:6px; }
 .gym-racha-icono { display:inline-flex; }
 .gym-racha-icono svg { width:1em; height:1em; }
+/* Color del icono según la racha: hielo, amarillo (1-2), naranja (3-6), rojo (7-13), violeta (14+). */
+.gym-cifra .gym-racha-icono.n0 { color:#5fd0e8; }
+.gym-cifra .gym-racha-icono.n1 { color:#f5c518; }
+.gym-cifra .gym-racha-icono.n2 { color:#ff8a1f; }
+.gym-cifra .gym-racha-icono.n3 { color:#ff4d3d; }
+.gym-cifra .gym-racha-icono.n4 { color:#b36bff; }
+.gym-racha-icono:not(.n0) svg { fill:color-mix(in srgb, currentColor 35%, transparent); }
