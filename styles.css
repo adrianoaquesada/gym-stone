@@ -1527,3 +1527,14 @@ body.is-phone.has-native-chrome .gym-pie-fijo { bottom:calc(var(--navbar-height,
 .gym-dia-ej { display:flex; justify-content:space-between; gap:10px; margin-top:8px; padding-top:8px;
   border-top:1px solid var(--gym-tarjeta-borde); font-size:.88em; }
 .gym-dia-ej > :last-child { text-align:right; }
+
+/* Inicio: temporizador junto a las pestañas y cifras con color. */
+.gym-nav.gym-pestanas.con-reloj { grid-template-columns:repeat(3,minmax(0,1fr)) 44px; margin-top:6px; }
+.gym-pestanas.con-reloj > .gym-btn-icono { padding:0; height:44px; }
+.gym-cifra.peso { --gym-tono:#3498db; }
+.gym-cifra.imc { --gym-tono:#2ecc71; }
+.gym-cifra.racha { --gym-tono:#F99624; }
+.gym-cifra.racha.fria { --gym-tono:#5fd0e8; }
+.gym-tarjeta.gym-cifra { border-color:var(--gym-tono); }
+.gym-cifra > div { color:var(--gym-tono); }
+.gym-cifra-extra { font-size:.75em; }

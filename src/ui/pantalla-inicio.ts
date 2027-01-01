@@ -33,15 +33,18 @@ export class PantallaInicio {
 
     async pintar(cont: HTMLElement): Promise<void> {
 
-        this.pintarEncabezado(cont);
-
         const pestana = (texto: string, s: SeccionInicio): BotonNav =>
             ({ texto, activo: this.seccion === s, alPulsar: () => this.irA(s) });
-        pintarNavegacion(cont, [
+        const nav = pintarNavegacion(cont, [
             pestana("Rutinas", "rutinas"),
             pestana("Estadísticas", "estadisticas"),
             pestana("Ejercicios", "ejercicios"),
-        ]).classList.add("gym-pestanas");
+        ]);
+        nav.classList.add("gym-pestanas", "con-reloj");
+        const reloj = btn("⏱", "gym-btn-icono", () => void abrirTemporizador());
+        reloj.title = "Temporizador";
+        reloj.setAttribute("aria-label", "Temporizador");
+        nav.appendChild(reloj);
 
         if (this.seccion === "ejercicios") return this.pintarEjercicios(cont);
         if (this.seccion === "estadisticas") {
@@ -53,18 +56,6 @@ export class PantallaInicio {
             });
         }
         return this.pintarRutinas(cont);
-    }
-
-    private pintarEncabezado(cont: HTMLElement): void {
-        const cab = cont.createDiv({ cls: "gym-encabezado" });
-        const titulos = cab.createDiv({ cls: "gym-encabezado-titulos" });
-        const fecha = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
-        titulos.createDiv({ cls: "gym-encabezado-sub", text: fecha.charAt(0).toUpperCase() + fecha.slice(1) });
-        titulos.createDiv({ cls: "gym-encabezado-titulo", text: "Inicio" });
-        const reloj = btn("⏱", "gym-btn-icono", () => void abrirTemporizador());
-        reloj.title = "Temporizador";
-        reloj.setAttribute("aria-label", "Temporizador");
-        cab.appendChild(reloj);
     }
 
     private async pintarRutinas(cont: HTMLElement): Promise<void> {
@@ -136,16 +127,18 @@ export class PantallaInicio {
         if (medidas.error) toast("⚠️ " + medidas.error, false);
         const ult = ultimaMedida(medidas.datos);
         const fila = cont.createDiv({ cls: "gym-cifras" });
-        const cifra = (k: string, v: string, extra = ""): void => {
-            const c = fila.createDiv({ cls: "gym-tarjeta gym-cifra" });
+        const cifra = (tono: string, k: string, v: string, extra = ""): void => {
+            const c = fila.createDiv({ cls: `gym-tarjeta gym-cifra ${tono}` });
             c.createDiv({ cls: "gym-cifra-k", text: k });
             c.createDiv({ cls: "gym-cifra-v", text: v });
-            if (extra) c.createDiv({ cls: "gym-cifra-k", text: extra });
+            if (extra) c.createDiv({ cls: "gym-cifra-extra", text: extra });
         };
-        cifra("Peso", ult.pesoKg != null ? pesoTexto(ult.pesoKg) : "–");
-        cifra("IMC", ult.imc != null ? ult.imc.toFixed(1) : "–", ult.tallaCm != null ? tallaTexto(ult.tallaCm) : "");
-        cifra("Racha", r ? String(esLibre(r) ? resumenLibre(r).racha : adherencia(r).racha) : "–",
-            r && esLibre(r) ? "semanas" : "");
+        cifra("peso", "Peso", ult.pesoKg != null ? pesoTexto(ult.pesoKg) : "–");
+        cifra("imc", "IMC", ult.imc != null ? ult.imc.toFixed(1) : "–", ult.tallaCm != null ? tallaTexto(ult.tallaCm) : "");
+        const libre = r != null && esLibre(r);
+        const racha = r ? (esLibre(r) ? resumenLibre(r).racha : adherencia(r).racha) : 0;
+        const animo = racha <= 0 ? "🧊" : racha < 3 ? "🔥" : racha < 7 ? "🔥🔥" : racha < 14 ? "🔥🔥🔥" : "🏆🔥";
+        cifra(racha > 0 ? "racha" : "racha fria", "Racha", r ? `${racha} ${animo}` : "–", libre ? "semanas" : "");
     }
 
     private pintarEjercicios(cont: HTMLElement): void {
