@@ -1,3 +1,4 @@
+import { setIcon } from "obsidian";
 import { CONFIG } from "../config";
 import { carpetaDatos, rutaMedidas } from "../ajustes";
 import {
@@ -137,8 +138,9 @@ export class PantallaInicio {
         cifra("imc", "IMC", ult.imc != null ? ult.imc.toFixed(1) : "–", ult.tallaCm != null ? tallaTexto(ult.tallaCm) : "");
         const libre = r != null && esLibre(r);
         const racha = r ? (esLibre(r) ? resumenLibre(r).racha : adherencia(r).racha) : 0;
-        const animo = racha <= 0 ? "🧊" : racha < 3 ? "🔥" : racha < 7 ? "🔥🔥" : racha < 14 ? "🔥🔥🔥" : "🏆🔥";
-        cifra(racha > 0 ? "racha" : "racha fria", "Racha", r ? `${racha} ${animo}` : "–", libre ? "semanas" : "");
+        cifra(racha > 0 ? "racha" : "racha fria", "Racha", r ? String(racha) : "–", libre ? "semanas" : "");
+        if (r) setIcon(fila.lastElementChild!.querySelector<HTMLElement>(".gym-cifra-v")!.createSpan({ cls: "gym-racha-icono" }),
+            racha > 0 ? "flame" : "snowflake");
     }
 
     private pintarEjercicios(cont: HTMLElement): void {

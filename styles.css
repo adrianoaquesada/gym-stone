@@ -1538,3 +1538,6 @@ body.is-phone.has-native-chrome .gym-pie-fijo { bottom:calc(var(--navbar-height,
 .gym-tarjeta.gym-cifra { border-color:var(--gym-tono); }
 .gym-cifra > div { color:var(--gym-tono); }
 .gym-cifra-extra { font-size:.75em; }
+.gym-cifra-v { display:flex; align-items:center; gap:6px; }
+.gym-racha-icono { display:inline-flex; }
+.gym-racha-icono svg { width:1em; height:1em; }
