@@ -279,7 +279,6 @@ table.gym-tabla td { border-bottom:1px solid var(--background-modifier-border); 
 .gym-modo-cab > .gym-modo-tipo-dia { grid-column:1 / -1; grid-row:2; margin-top:0; }
 
 .gym-modo-cuerpo { flex:1 1 auto; overflow:auto; overflow-x:hidden; padding:12px 14px 14px; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
-.theme-dark .gym-modo-cuerpo { background:#15161a; }
 .gym-modo-progreso { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-start;
   justify-content:flex-start; gap:4px;
   margin:0; padding:6px 14px 8px; border-bottom:1px solid var(--background-modifier-border); }
@@ -1468,7 +1467,6 @@ body .gym-temp-puntos button.gym-temp-punto:not(.activo):not(.activo):not(.setti
 
 /* ===== Rediseño de Inicio y Rutina ===== */
 body { --gym-tarjeta:var(--background-secondary); --gym-tarjeta-borde:var(--background-modifier-border); }
-body.theme-dark { --gym-tarjeta:#1e2024; --gym-tarjeta-borde:#2f3339; }
 .gym-encabezado { display:flex; align-items:center; gap:10px; margin:6px 0 14px; }
 .gym-encabezado-titulos { flex:1; min-width:0; }
 .gym-encabezado-titulo { font-size:1.6em; font-weight:800; line-height:1.2; overflow-wrap:anywhere; }
