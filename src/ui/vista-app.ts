@@ -3,7 +3,7 @@ import { aplicacion } from "../estado";
 import { leerRutina, rutaDatosDe } from "../datos";
 import type { Rutina } from "../tipos";
 import { el, ponerTextoConIconos } from "./componentes";
-import { pintarDashboard } from "./gestor";
+import { pintarDashboard, type SeccionRutina } from "./gestor";
 import { PantallaInicio, esRutaDeInicio } from "./pantalla-inicio";
 import { pintarResumenProgresion } from "./progresion";
 import { VISTA_APP, VISTA_LISTA, VISTA_RUTINA, abrirLista, abrirRutina } from "./vistas";
@@ -14,7 +14,7 @@ interface EstadoApp {
     [k: string]: unknown;
     pantalla?: Pantalla;
     rutinaId?: string | null;
-    seccionRutina?: "rutina" | "progresion" | "estadisticas" | "historial";
+    seccionRutina?: SeccionRutina | "progresion" | "historial";
 }
 
 export class VistaApp extends ItemView {
@@ -22,7 +22,7 @@ export class VistaApp extends ItemView {
     protected pantallaPorDefecto: Pantalla = "lista";
 
     private pantalla: Pantalla = "lista";
-    private seccionRutina: "rutina" | "estadisticas" = "rutina";
+    private seccionRutina: SeccionRutina = "rutina";
     private rutinaId: string | null = null;
     private nombre = "";
     private pintadaEn: Pantalla | null = null;
@@ -54,7 +54,7 @@ export class VistaApp extends ItemView {
         this.rutinaId = state?.rutinaId ?? null;
         const seccion = state?.seccionRutina;
         this.seccionRutina = seccion === "estadisticas" || seccion === "progresion" || seccion === "historial"
-            ? "estadisticas" : "rutina";
+            ? "estadisticas" : seccion === "calendario" ? "calendario" : "rutina";
 
         if (this.pantalla === "lista") this.inicio.seccion = "rutinas";
         await this.pintar();

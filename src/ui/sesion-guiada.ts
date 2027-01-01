@@ -29,7 +29,7 @@ const actualizarBotonSesionGuiada = (boton: HTMLButtonElement, minimizada: boole
     const compacto = boton.dataset.gymSesionCompacta === "true";
     const texto = minimizada
         ? "↩ 🎯 Retomar sesión"
-        : compacto ? "🎯" : "🎯 Empezar sesión guiada";
+        : compacto ? "🎯" : boton.dataset.gymSesionTexto ?? "🎯 Empezar sesión guiada";
     ponerTextoConIconos(boton, texto);
     boton.title = minimizada ? "Retomar sesión guiada minimizada" : "Empezar sesión guiada";
     boton.setAttribute("aria-label", boton.title);
@@ -43,7 +43,8 @@ const actualizarBotonesSesionGuiada = (): void => {
     }
 };
 
-export const prepararBotonSesionGuiada = (boton: HTMLButtonElement, compacto = false): void => {
+export const prepararBotonSesionGuiada = (boton: HTMLButtonElement, compacto = false, texto?: string): void => {
+    if (texto) boton.dataset.gymSesionTexto = texto;
     boton.dataset.gymSesionGuiada = "true";
     boton.dataset.gymSesionCompacta = String(compacto);
     actualizarBotonSesionGuiada(boton, retomarSesionMinimizada !== null);

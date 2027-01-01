@@ -1,15 +1,15 @@
 import { CONFIG, DIAS_LARGO } from "../config";
 import { rutaMedidas } from "../ajustes";
 import {
-    catalogoEjercicios, etiquetasDeDia, escribirRutina, esLibre,
+    adherencia, catalogoEjercicios, diaProgramado, etiquetasDeDia, escribirRutina, esLibre,
     leerMedidas, leerRutina, medidasVacias, resumenLibre, rutaDatosDe, semanaActual,
     semanasTotales, tipoEjercicioDe, transcurrida,
 } from "../datos";
-import { fechaLegible, hoy, msgError, sumarDias } from "../util";
+import { diaSemana, fechaLegible, hoy, msgError, sumarDias } from "../util";
 import type { LecturaNota, MedidasDatos, Rutina } from "../tipos";
-import { btn, el, KPI, toast } from "./componentes";
+import { btn, el, ponerTextoConIconos, toast } from "./componentes";
 import { textoObjetivoDe } from "./registro";
-import { pintarCabecera, pintarNavegacion } from "./cabecera";
+import { pintarNavegacion } from "./cabecera";
 import { abrirFormulario, abrirLista } from "./vistas";
 import { abrirTemporizador } from "./temporizador";
 import { elegirDiaGuiada, prepararBotonSesionGuiada } from "./sesion-guiada";
@@ -19,15 +19,17 @@ import { formularioAnotacion, formularioMedidas } from "./registro";
 import { seccionEstadisticas } from "./estadisticas";
 import { abrirHistorialPrescripcion } from "./historial-prescripcion";
 
+export type SeccionRutina = "rutina" | "calendario" | "estadisticas";
+
 export interface OpcionesDashboard {
 
     rutina?: Rutina;
 
     alRepintar?: Pintar;
 
-    seccion?: "rutina" | "estadisticas";
+    seccion?: SeccionRutina;
 
-    alCambiarSeccion?: (seccion: "rutina" | "estadisticas") => void;
+    alCambiarSeccion?: (seccion: SeccionRutina) => void;
 }
 
 export const pintarDashboard = async (
@@ -53,43 +55,25 @@ export const pintarDashboard = async (
     const cont2 = el("div", "gym-g");
     cont.appendChild(cont2);
 
-    pintarCabecera(cont2, [
-        { texto: `🏋️ ${rutina.nombre || "Sin nombre"}` },
-    ], {
-        subtitulo: `${rutina.objetivo ? rutina.objetivo + " · " : ""}` +
-            `${fechaLegible(rutina.inicio)} → ${fechaLegible(rutina.fin)}`,
-    });
-
     const pintar: Pintar = () => (ops.alRepintar ? ops.alRepintar() : pintarDashboard(cont, rutinaId));
-    const cambiarSeccion = (seccion: "rutina" | "estadisticas"): void => {
+    const seccion = ops.seccion ?? "rutina";
+    const cambiarSeccion = (nueva: SeccionRutina): void => {
         if (ops.alCambiarSeccion) {
-            ops.alCambiarSeccion(seccion);
+            ops.alCambiarSeccion(nueva);
             return;
         }
-        void pintarDashboard(cont, rutinaId, { ...ops, rutina, seccion });
+        void pintarDashboard(cont, rutinaId, { ...ops, rutina, seccion: nueva });
     };
 
-    const navegacion = pintarNavegacion(cont2, [
-        { texto: "Inicio", alPulsar: () => void abrirLista() },
-        {
-            texto: "Rutina",
-            activo: !ops.seccion || ops.seccion === "rutina",
-            alPulsar: () => cambiarSeccion("rutina"),
-        },
-        { texto: "✏️ Editar rutina", alPulsar: () => void abrirFormulario({ modo: "editar", rutinaId }) },
-        { texto: "🎯 Empezar sesión guiada", alPulsar: () => elegirDiaGuiada(rutina, pintar), principal: true },
-        { texto: "📝 Anotación", alPulsar: () => formularioAnotacion(rutina, hoy(), pintar) },
-        {
-            texto: "Estadísticas",
-            activo: ops.seccion === "estadisticas",
-            alPulsar: () => cambiarSeccion("estadisticas"),
-        },
-        { texto: "⏱ Temporizador", alPulsar: () => void abrirTemporizador(), derecha: true },
-    ]);
-    const botonSesionGuiada = [...navegacion.querySelectorAll<HTMLButtonElement>("button")]
-        .find(boton => boton.textContent.includes("Empezar sesión guiada"));
-    if (botonSesionGuiada)
-        prepararBotonSesionGuiada(botonSesionGuiada);
+    pintarEncabezado(cont2, rutina);
+    pintarResumenRutina(cont2, rutina);
+    const pestana = (texto: string, s: SeccionRutina) =>
+        ({ texto, activo: seccion === s, alPulsar: () => cambiarSeccion(s) });
+    pintarNavegacion(cont2, [
+        pestana("Plan", "rutina"),
+        pestana("Calendario", "calendario"),
+        pestana("Estadísticas", "estadisticas"),
+    ]).classList.add("gym-pestanas");
 
     if (ops.seccion === "estadisticas") {
         const contenido = el("div", "gym-rutina-contenido");
@@ -98,10 +82,12 @@ export const pintarDashboard = async (
         accionesHistorial.appendChild(btn("🕘 Historial de correcciones", "", () => abrirHistorialPrescripcion(rutina)));
         contenido.appendChild(accionesHistorial);
         seccionEstadisticas(contenido, rutina, medidas, () => formularioMedidas(medidas, pintar));
+    } else if (seccion === "calendario") {
+        seccionCalendario(cont2, rutina, pintar);
     } else {
         seccionDetalles(cont2, rutina, pintar);
-        seccionCalendario(cont2, rutina, pintar);
     }
+    pintarPie(cont2, rutina, pintar);
 
     fijarPintar(pintar);
 };
@@ -113,33 +99,106 @@ const pintarError = (cont: HTMLElement, msg: string): void => {
     cont.appendChild(c);
 };
 
-const seccionDetalles = (c: HTMLElement, rutina: Rutina, pintar: Pintar): void => {
-    const fila = el("div", "display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;");
-    c.appendChild(fila);
+const botonIcono = (texto: string, titulo: string, alPulsar: () => void): HTMLButtonElement => {
+    const b = btn(texto, "gym-btn-icono", alPulsar);
+    b.title = titulo;
+    b.setAttribute("aria-label", titulo);
+    return b;
+};
 
+const pintarEncabezado = (c: HTMLElement, rutina: Rutina): void => {
+    const cab = c.createDiv({ cls: "gym-encabezado" });
+    cab.appendChild(botonIcono("◀", "Volver a inicio", () => void abrirLista()));
+    const titulos = cab.createDiv({ cls: "gym-encabezado-titulos" });
+    titulos.createDiv({ cls: "gym-encabezado-titulo", text: rutina.nombre || "Sin nombre" });
+    titulos.createDiv({
+        cls: "gym-encabezado-sub",
+        text: (rutina.objetivo ? rutina.objetivo + " · " : "")
+            + `${fechaLegible(rutina.inicio)} → ${fechaLegible(rutina.fin)}`,
+    });
+    cab.appendChild(botonIcono("✏️", "Editar rutina",
+        () => void abrirFormulario({ modo: "editar", rutinaId: rutina.id })));
+};
+
+const anillo = (avance: number, texto: string, titulo: string): SVGSVGElement => {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = activeDocument.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 80 80");
+    svg.setAttribute("class", "gym-anillo-rutina");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", titulo);
+    for (const clase of ["fondo", "avance"]) {
+        const circulo = activeDocument.createElementNS(ns, "circle");
+        for (const [k, v] of Object.entries({ cx: "40", cy: "40", r: "34", pathLength: "100", class: clase }))
+            circulo.setAttribute(k, v);
+        if (clase === "avance") circulo.setAttribute("stroke-dasharray", `${(avance * 100).toFixed(1)} 100`);
+        svg.appendChild(circulo);
+    }
+    const t = activeDocument.createElementNS(ns, "text");
+    t.setAttribute("x", "40");
+    t.setAttribute("y", "46");
+    t.textContent = texto;
+    svg.appendChild(t);
+    return svg;
+};
+
+const pintarResumenRutina = (c: HTMLElement, rutina: Rutina): void => {
     const semTotal = semanasTotales(rutina) || 1;
     const semActual = semanaActual(rutina);
-    const avance = Math.max(0, Math.min(1, semActual / semTotal));
-
-    fila.appendChild(KPI("Estado", estadoTxt(rutina), colorEstado(rutina),
-        transcurrida(rutina) ? "pasada su fecha de fin" : `${semTotal} semanas`));
-    fila.appendChild(KPI("Progreso", `Sem. ${semActual || "–"}/${semTotal}`, CONFIG.NARANJA,
-        barraAvance(avance)));
+    const caja = c.createDiv({ cls: "gym-tarjeta gym-resumen-rutina" });
+    caja.appendChild(anillo(Math.max(0, Math.min(1, semActual / semTotal)),
+        `${semActual || "–"} / ${semTotal}`, `Semana ${semActual} de ${semTotal}`));
+    const datos = caja.createDiv({ cls: "gym-flex1" });
+    const dato = (k: string, v: string, color = ""): void => {
+        const f = datos.createDiv({ cls: "gym-dato" });
+        f.createSpan({ cls: "gym-dato-k", text: k });
+        const valor = f.createSpan({ cls: "gym-dato-v" });
+        ponerTextoConIconos(valor, v);
+        if (color) valor.style.color = color;
+    };
+    dato("Estado", estadoTxt(rutina), colorEstado(rutina));
     if (esLibre(rutina)) {
-
         const res = resumenLibre(rutina);
-        const cat = catalogoEjercicios(rutina);
-        fila.appendChild(KPI("Días entrenados", String(res.dias), CONFIG.AZUL,
-            res.racha ? `racha de ${res.racha} semana${res.racha > 1 ? "s" : ""} seguidas`
-                      : "sin plan semanal: registras lo que haces"));
-        fila.appendChild(KPI("Ejercicios", String(cat.length), CONFIG.VERDE,
-            `${(rutina.sesiones ?? []).length} ${rutina.sesiones?.length === 1 ? "sesión" : "sesiones"} registradas`));
+        dato("Días entrenados", String(res.dias));
+        dato("Racha", `${res.racha} ${res.racha === 1 ? "semana" : "semanas"}`);
+        dato("Ejercicios", String(catalogoEjercicios(rutina).length));
     } else {
-        fila.appendChild(KPI("Días / semana", String(new Set((rutina.diasSemana ?? []).map(Number)).size || "–"), CONFIG.AZUL,
-            (rutina.diasSemana ?? []).map(n => DIAS_LARGO[(Number(n) || 1) - 1]?.slice(0, 3)).filter(Boolean).join(" · ") || "sin días asignados"));
-        fila.appendChild(KPI("Ejercicios", String((rutina.dias ?? []).reduce((t, d) => t + (d.ejercicios?.length ?? 0), 0)), CONFIG.VERDE,
-            `${(rutina.dias ?? []).length} ${rutina.dias?.length === 1 ? "día" : "días"}`));
+        const adher = adherencia(rutina);
+        dato("Días por semana", String(new Set((rutina.diasSemana ?? []).map(Number)).size || "–"));
+        dato("Adherencia", Number.isFinite(adher.pct) ? `${Math.round(adher.pct)} %` : "–");
+        dato("Ejercicios", String((rutina.dias ?? []).reduce((t, d) => t + (d.ejercicios?.length ?? 0), 0)));
     }
+};
+
+const pintarSemana = (c: HTMLElement, rutina: Rutina): void => {
+    const lunes = sumarDias(hoy(), 1 - diaSemana(hoy()));
+    const tira = c.createDiv({ cls: "gym-semana" });
+    ["L", "M", "X", "J", "V", "S", "D"].forEach((letra, i) => {
+        const fecha = sumarDias(lunes, i);
+        const hecho = (rutina.sesiones ?? []).some(s => s.fecha === fecha && !s.enCurso);
+        const plan = Boolean(diaProgramado(rutina, fecha));
+        const d = tira.createDiv({
+            cls: "gym-semana-dia" + (hecho ? " hecho" : fecha === hoy() ? " hoy" : plan ? " plan" : ""),
+        });
+        d.createDiv({ text: letra });
+        d.createEl("b", { text: String(Number(fecha.slice(8))) });
+        d.title = hecho ? "Entrenado" : plan ? "Programado" : "Sin sesión";
+    });
+};
+
+const pintarPie = (c: HTMLElement, rutina: Rutina, pintar: Pintar): void => {
+    const pie = c.createDiv({ cls: "gym-pie-fijo gym-pie-rutina" });
+    pie.appendChild(botonIcono("📝", "Anotación", () => formularioAnotacion(rutina, hoy(), pintar)));
+    pie.appendChild(botonIcono("⏱", "Temporizador", () => void abrirTemporizador()));
+    const dia = esLibre(rutina) ? null : diaProgramado(rutina, hoy());
+    const texto = dia ? `🎯 Empezar ${dia.nombre}` : "🎯 Empezar sesión guiada";
+    const empezar = btn(texto, "verde", () => elegirDiaGuiada(rutina, pintar));
+    prepararBotonSesionGuiada(empezar, false, texto);
+    pie.appendChild(empezar);
+};
+
+const seccionDetalles = (c: HTMLElement, rutina: Rutina, pintar: Pintar): void => {
+    pintarSemana(c, rutina);
 
     if (esLibre(rutina)) {
         const cat = catalogoEjercicios(rutina);
@@ -158,46 +217,50 @@ const seccionDetalles = (c: HTMLElement, rutina: Rutina, pintar: Pintar): void =
         }
         c.appendChild(box);
     } else {
-        const est = el("div", "display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:6px 0 4px;");
-        for (const d of rutina.dias ?? []) {
-            const box = el("div", "gym-caja");
+        // Abierto el día de hoy o, si hoy no toca, el próximo programado.
+        let destacado = rutina.dias?.[0]?.id;
+        for (let n = 0; n < 7; n++) {
+            const d = diaProgramado(rutina, sumarDias(hoy(), n));
+            if (d) { destacado = d.id; break; }
+        }
+        const deHoy = diaProgramado(rutina, hoy())?.id;
+        const dias = [...(rutina.dias ?? [])].sort((a, b) => Number(b.id === destacado) - Number(a.id === destacado));
+        for (const d of dias) {
+            const box = c.createEl("details", { cls: "gym-tarjeta gym-dia" + (d.id === destacado ? " destacado" : "") });
+            box.open = d.id === destacado;
+            const cab = box.createEl("summary");
+            const titulos = cab.createDiv({ cls: "gym-flex1" });
+            titulos.createDiv({ cls: "gym-dia-nombre", text: d.nombre });
             const diasTxt = (d.diasSemana ?? []).map(n => DIAS_LARGO[(Number(n) || 1) - 1]).filter(Boolean).join(", ");
-            box.append(el("div", "gym-tit-naranja", d.nombre));
-            box.append(el("div", "gym-caja-dias", diasTxt || "sin días asignados"));
+            const total = d.ejercicios?.length ?? 0;
+            titulos.createDiv({
+                cls: "gym-tarjeta-sub",
+                text: `${diasTxt || "sin días asignados"} · ${total} ${total === 1 ? "ejercicio" : "ejercicios"}`,
+            });
+            if (d.id === deHoy) cab.createSpan({ cls: "gym-dia-hoy", text: "Hoy" });
 
             const etiquetas = etiquetasDeDia(d);
             if (etiquetas.todas.length) {
-                const filaTipo = el("div", "gym-cal-tipo-dia");
-                filaTipo.appendChild(el("span", "gym-cal-tipo-dia-titulo", "Tipo de día"));
+                const filaTipo = box.createDiv({ cls: "gym-cal-tipo-dia" });
                 for (const etiqueta of etiquetas.todas) {
                     const clave = etiqueta.toLocaleLowerCase("es");
                     const esGrupo = etiquetas.gruposDerivados.some(g => g.toLocaleLowerCase("es") === clave);
-                    const esPersonalizada = etiquetas.personalizadas.some(g => g.toLocaleLowerCase("es") === clave);
-                    const chip = el("span", "gym-chip gym-chip-mini" + (esGrupo ? " gym-grupo" : ""), etiqueta);
-                    chip.title = esGrupo && esPersonalizada
-                        ? "Grupo derivado de los ejercicios y etiqueta personalizada"
-                        : esGrupo ? "Grupo derivado de los ejercicios del día" : "Etiqueta personalizada";
-                    filaTipo.appendChild(chip);
+                    filaTipo.createSpan({
+                        cls: "gym-chip gym-chip-mini" + (esGrupo ? " gym-grupo" : ""), text: etiqueta,
+                    });
                 }
-                box.appendChild(filaTipo);
             }
 
-            const ul = el("ul", "gym-caja-ul");
             for (const e of d.ejercicios ?? []) {
-                const li = el("li");
-
                 const descSeg = Number(e.descansoSeg);
                 const desc = tipoEjercicioDe(e) === "intervalo"
                     ? (descSeg > 0 ? ` · desc. ${Math.round(descSeg)}s` : " · sin descanso")
                     : (e.descansoSeg ? ` · desc. ${e.descansoSeg}s` : "");
-                li.append(el("span", "gym-caja-ej-nombre", e.nombre), " ",
-                    el("span", "gym-tenue", `· ${textoObjetivoDe(e)}${desc}`));
-                ul.appendChild(li);
+                const fila = box.createDiv({ cls: "gym-dia-ej" });
+                fila.createSpan({ cls: "gym-caja-ej-nombre", text: e.nombre });
+                fila.createSpan({ cls: "gym-tenue", text: `${textoObjetivoDe(e)}${desc}` });
             }
-            box.appendChild(ul);
-            est.appendChild(box);
         }
-        c.appendChild(est);
     }
 
     if (transcurrida(rutina)) {
@@ -213,14 +276,6 @@ const estadoTxt = (r: Rutina): string =>
 const colorEstado = (r: Rutina): string =>
     r.estado === "pausada" ? "var(--text-muted)" : r.estado === "finalizada" || transcurrida(r)
         ? CONFIG.AZUL : CONFIG.VERDE;
-
-const barraAvance = (avance: number): HTMLSpanElement => {
-    const marco = el("span", "gym-progreso");
-    const relleno = el("span", "gym-progreso-fill");
-    relleno.style.width = `${(Math.max(0, Math.min(1, avance)) * 100).toFixed(0)}%`;
-    marco.appendChild(relleno);
-    return marco;
-};
 
 const extender = async (rutina: Rutina, pintar: Pintar): Promise<void> => {
     try {

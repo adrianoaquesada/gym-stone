@@ -1,11 +1,14 @@
 import { CONFIG } from "../config";
 import { carpetaDatos, rutaMedidas } from "../ajustes";
-import { borrarRutina, leerIndice, leerMedidas, leerRutina, ultimaMedida } from "../datos";
-import type { IndiceRutina } from "../tipos";
+import {
+    adherencia, borrarRutina, diaProgramado, esLibre, leerIndice, leerMedidas, leerRutina,
+    resumenLibre, transcurrida, ultimaMedida,
+} from "../datos";
+import type { IndiceRutina, Rutina } from "../tipos";
 import { diffDias, fechaLegible, hoy, msgError } from "../util";
 import { pesoTexto, tallaTexto } from "../unidades";
-import { KPI, btn, confirmar, el, ponerTextoConIconos, toast } from "./componentes";
-import { pintarCabecera, pintarNavegacion, pintarTituloSeccion, type BotonNav } from "./cabecera";
+import { btn, confirmar, el, toast } from "./componentes";
+import { pintarNavegacion, pintarTituloSeccion, type BotonNav } from "./cabecera";
 import { pintarGestionEjercicios } from "./ejercicios-ui";
 import { formularioMedidas } from "./registro";
 import { pintarResumenProgresion } from "./progresion";
@@ -30,22 +33,15 @@ export class PantallaInicio {
 
     async pintar(cont: HTMLElement): Promise<void> {
 
-        pintarCabecera(cont, [{ texto: "Inicio" }]);
+        this.pintarEncabezado(cont);
 
-        const botones: BotonNav[] = [
-            { texto: "Rutinas", activo: this.seccion === "rutinas",
-              alPulsar: () => this.irA("rutinas") },
-            { texto: "Estadísticas", activo: this.seccion === "estadisticas",
-              alPulsar: () => this.irA("estadisticas") },
-            { texto: "Ejercicios", activo: this.seccion === "ejercicios",
-              alPulsar: () => this.irA("ejercicios") },
-        ];
-
-        if (this.seccion === "rutinas") {
-            botones.push({ texto: "＋ Nueva rutina", principal: true, alPulsar: () => void abrirFormulario({ modo: "crear" }) });
-        }
-        botones.push({ texto: "⏱ Temporizador", alPulsar: () => void abrirTemporizador(), derecha: true });
-        pintarNavegacion(cont, botones);
+        const pestana = (texto: string, s: SeccionInicio): BotonNav =>
+            ({ texto, activo: this.seccion === s, alPulsar: () => this.irA(s) });
+        pintarNavegacion(cont, [
+            pestana("Rutinas", "rutinas"),
+            pestana("Estadísticas", "estadisticas"),
+            pestana("Ejercicios", "ejercicios"),
+        ]).classList.add("gym-pestanas");
 
         if (this.seccion === "ejercicios") return this.pintarEjercicios(cont);
         if (this.seccion === "estadisticas") {
@@ -59,9 +55,20 @@ export class PantallaInicio {
         return this.pintarRutinas(cont);
     }
 
+    private pintarEncabezado(cont: HTMLElement): void {
+        const cab = cont.createDiv({ cls: "gym-encabezado" });
+        const titulos = cab.createDiv({ cls: "gym-encabezado-titulos" });
+        const fecha = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+        titulos.createDiv({ cls: "gym-encabezado-sub", text: fecha.charAt(0).toUpperCase() + fecha.slice(1) });
+        titulos.createDiv({ cls: "gym-encabezado-titulo", text: "Inicio" });
+        const reloj = btn("⏱", "gym-btn-icono", () => void abrirTemporizador());
+        reloj.title = "Temporizador";
+        reloj.setAttribute("aria-label", "Temporizador");
+        cab.appendChild(reloj);
+    }
+
     private async pintarRutinas(cont: HTMLElement): Promise<void> {
         const { indice, error } = await leerIndice();
-        pintarTituloSeccion(cont, "📋 Rutinas", "Pulsa una rutina para abrir su dashboard");
         if (error) {
             cont.createDiv({
                 cls: "gym-error-vista",
@@ -69,41 +76,76 @@ export class PantallaInicio {
             });
         }
 
-        const resumen = cont.createDiv({ cls: "gym-kpis" });
-        const activas = indice.rutinas.filter(f => f.estado === "activa").length;
-        resumen.appendChild(KPI("Rutinas", String(indice.rutinas.length), CONFIG.NARANJA,
-            indice.rutinas.length ? `${activas} activas` : undefined));
-
-        const medidas = await leerMedidas();
-        if (medidas.error) toast("⚠️ " + medidas.error, false);
-        const ult = ultimaMedida(medidas.datos);
-        if (ult.pesoKg != null) {
-            resumen.appendChild(KPI("Peso actual", pesoTexto(ult.pesoKg), CONFIG.AZUL));
-        }
-        if (ult.tallaCm != null || ult.imc != null) {
-            const tallaImc = [
-                ult.tallaCm != null ? `Talla: ${tallaTexto(ult.tallaCm)}` : "",
-                ult.imc != null ? `IMC: ${ult.imc.toFixed(1)}` : "",
-            ].filter(Boolean).join("\\n");
-            const tarjetaTallaImc = KPI("Talla e IMC", tallaImc, CONFIG.VERDE);
-            tarjetaTallaImc.querySelector<HTMLElement>(".v")!.classList.add("gym-kpi-multiline");
-            resumen.appendChild(tarjetaTallaImc);
-        }
-
-        if (!indice.rutinas.length) {
-            cont.createDiv({
-                cls: "gym-vacio",
-                text: "🏋️ Aún no hay rutinas: pulsa «＋ nueva rutina» para crear la primera.",
-            });
-            return;
-        }
-
-        const lista = cont.createDiv({ cls: "gym-lista-rutinas" });
-
         const orden = [...indice.rutinas].sort((a, b) =>
             (a.estado === "activa" ? 0 : a.estado === "pausada" ? 1 : 2) - (b.estado === "activa" ? 0 : b.estado === "pausada" ? 1 : 2)
             || (b.modificada ?? "").localeCompare(a.modificada ?? ""));
-        for (const f of orden) lista.appendChild(this.fila(f));
+
+        // La destacada es la activa que tiene sesión hoy; si ninguna, la primera activa.
+        const activas: { fila: IndiceRutina; rutina: Rutina }[] = [];
+        for (const fila of orden.filter(f => f.estado === "activa")) {
+            const r = await leerRutina(fila.id);
+            if (r.datos && !r.error && !transcurrida(r.datos)) activas.push({ fila, rutina: r.datos });
+        }
+        const destacada = activas.find(a => diaProgramado(a.rutina, hoy())) ?? activas[0];
+        if (destacada) this.pintarHoy(cont, destacada.rutina);
+
+        await this.pintarCifras(cont, destacada?.rutina);
+
+        if (!orden.length) {
+            cont.createDiv({
+                cls: "gym-vacio",
+                text: "🏋️ Aún no hay rutinas: pulsa «Nueva rutina» para crear la primera.",
+            });
+        } else {
+            cont.createDiv({ cls: "gym-apartado", text: "Tus rutinas" });
+            const lista = cont.createDiv({ cls: "gym-lista-rutinas" });
+            const principal = destacada?.fila.id ?? orden[0].id;
+            for (const f of [...orden].sort((a, b) => Number(b.id === principal) - Number(a.id === principal)))
+                lista.appendChild(this.tarjeta(f, f.id === principal));
+        }
+
+        const pie = cont.createDiv({ cls: "gym-pie-fijo" });
+        pie.appendChild(btn("＋ Nueva rutina", "primario gym-btn-ancho", () => void abrirFormulario({ modo: "crear" })));
+    }
+
+    private pintarHoy(cont: HTMLElement, r: Rutina): void {
+        const libre = esLibre(r);
+        const dia = libre ? null : diaProgramado(r, hoy());
+        const hecha = (r.sesiones ?? []).some(s => s.fecha === hoy() && !s.enCurso);
+        const caja = cont.createDiv({ cls: "gym-tarjeta gym-tarjeta-hoy" });
+        caja.createDiv({ cls: "gym-tarjeta-etiqueta", text: hecha ? "HECHO HOY" : "PARA HOY" });
+        caja.createDiv({
+            cls: "gym-tarjeta-titulo",
+            text: dia?.nombre ?? (libre ? r.nombre : "Sin sesión programada"),
+        });
+        const n = dia?.ejercicios?.length ?? 0;
+        caja.createDiv({
+            cls: "gym-tarjeta-sub",
+            text: dia ? `${r.nombre} · ${n} ${n === 1 ? "ejercicio" : "ejercicios"}` : libre ? "Rutina libre" : r.nombre,
+        });
+        const texto = libre || dia ? "🎯 Empezar sesión guiada" : "🎯 Entrenar igualmente";
+        const empezar = btn(texto, "verde gym-btn-ancho", () => {
+            if (!retomarSesionGuiadaMinimizada()) elegirDiaGuiada(r, () => this.alRepintar());
+        });
+        prepararBotonSesionGuiada(empezar, false, texto);
+        caja.appendChild(empezar);
+    }
+
+    private async pintarCifras(cont: HTMLElement, r?: Rutina): Promise<void> {
+        const medidas = await leerMedidas();
+        if (medidas.error) toast("⚠️ " + medidas.error, false);
+        const ult = ultimaMedida(medidas.datos);
+        const fila = cont.createDiv({ cls: "gym-cifras" });
+        const cifra = (k: string, v: string, extra = ""): void => {
+            const c = fila.createDiv({ cls: "gym-tarjeta gym-cifra" });
+            c.createDiv({ cls: "gym-cifra-k", text: k });
+            c.createDiv({ cls: "gym-cifra-v", text: v });
+            if (extra) c.createDiv({ cls: "gym-cifra-k", text: extra });
+        };
+        cifra("Peso", ult.pesoKg != null ? pesoTexto(ult.pesoKg) : "–");
+        cifra("IMC", ult.imc != null ? ult.imc.toFixed(1) : "–", ult.tallaCm != null ? tallaTexto(ult.tallaCm) : "");
+        cifra("Racha", r ? String(esLibre(r) ? resumenLibre(r).racha : adherencia(r).racha) : "–",
+            r && esLibre(r) ? "semanas" : "");
     }
 
     private pintarEjercicios(cont: HTMLElement): void {
@@ -112,39 +154,40 @@ export class PantallaInicio {
         pintarGestionEjercicios(caja);
     }
 
-    private fila(f: IndiceRutina): HTMLElement {
-        const fila = el("div", "gym-fila-rutina");
+    private tarjeta(f: IndiceRutina, grande: boolean): HTMLElement {
+        const t = el("div", "gym-tarjeta gym-tarjeta-rutina" + (grande ? " grande" : ""));
+        const cab = t.createDiv({ cls: "gym-tarjeta-cab" });
+        const punto = cab.createSpan({ cls: "gym-punto" });
+        punto.style.background = this.estadoColor(f);
+        const textos = cab.createDiv({ cls: "gym-flex1" });
+        textos.createDiv({ cls: "gym-tarjeta-nombre", text: f.nombre });
 
-        const principal = btn("", "gym-fila-rutina-principal", () => void abrirRutina(f.id));
-        const nombre = principal.createDiv({ cls: "gym-fila-nombre" });
-        const indicador = nombre.createSpan({ cls: "gym-estado-punto" });
-        indicador.style.color = this.estadoColor(f);
-        ponerTextoConIconos(indicador, this.estadoIcono(f));
-        nombre.createSpan({ text: f.nombre });
         const sem = this.semanaDe(f);
-        const meta = [
-            f.inicio ? `${fechaLegible(f.inicio)} → ${f.fin ? fechaLegible(f.fin) : "…"}` : "",
-            sem > 0 ? `Semana ${sem}/${f.semanas || "?"}` : "",
-        ].filter(Boolean).join(" · ");
-        principal.createSpan({ cls: "gym-fila-meta", text: meta });
-        fila.appendChild(principal);
+        const estado = f.estado === "pausada" ? "Pausada" : f.estado === "finalizada" ? "Finalizada"
+            : sem > f.semanas ? "Transcurrida" : "Activa";
+        const semana = sem > 0 ? `Semana ${sem} de ${f.semanas || "?"}` : "";
+        const fechas = f.inicio ? `${fechaLegible(f.inicio)} → ${f.fin ? fechaLegible(f.fin) : "…"}` : "";
 
-        const acciones = fila.createDiv({ cls: "gym-fila-rutina-acciones" });
-        const bGuiada = btn("🎯", "gym-btn-icono", () => {
-            if (!retomarSesionGuiadaMinimizada()) void this.sesionGuiada(f);
-        });
-        bGuiada.title = "🎯 Empezar sesión guiada";
-        prepararBotonSesionGuiada(bGuiada, true);
-        acciones.appendChild(bGuiada);
-        acciones.appendChild(btn("✏️", "gym-btn-icono", () => void abrirFormulario({ modo: "editar", rutinaId: f.id })));
-        acciones.appendChild(btn("🗑", "gym-btn-icono", () => void this.borrar(f)));
-        return fila;
-    }
+        const abrir = btn(grande ? "Abrir rutina" : "Abrir", "", () => void abrirRutina(f.id));
+        const borrar = btn("🗑", "gym-btn-icono peligro", () => void this.borrar(f));
+        borrar.title = "Borrar rutina";
+        borrar.setAttribute("aria-label", borrar.title);
 
-    private async sesionGuiada(f: IndiceRutina): Promise<void> {
-        const r = await leerRutina(f.id);
-        if (r.error || !r.datos) return toast("⚠️ " + (r.error ?? "No pude leer esa rutina."), false);
-        elegirDiaGuiada(r.datos, () => this.alRepintar());
+        if (!grande) {
+            textos.createDiv({ cls: "gym-tarjeta-sub", text: [estado, semana].filter(Boolean).join(" · ") });
+            cab.append(abrir, borrar);
+            return t;
+        }
+        cab.createSpan({ cls: "gym-tarjeta-estado", text: estado }).style.color = this.estadoColor(f);
+        const barra = t.createDiv({ cls: "gym-barra" });
+        barra.createDiv().style.width = `${Math.min(100, (sem / (f.semanas || 1)) * 100)}%`;
+        t.createDiv({ cls: "gym-tarjeta-sub", text: [semana, fechas].filter(Boolean).join(" · ") });
+        const acciones = t.createDiv({ cls: "gym-tarjeta-acciones" });
+        const editar = btn("✏️", "gym-btn-icono", () => void abrirFormulario({ modo: "editar", rutinaId: f.id }));
+        editar.title = "Editar rutina";
+        editar.setAttribute("aria-label", editar.title);
+        acciones.append(abrir, editar, borrar);
+        return t;
     }
 
     private async borrar(f: IndiceRutina): Promise<void> {
@@ -173,10 +216,6 @@ export class PantallaInicio {
         if (d <= 0) return 0;
         return Math.min(Math.ceil(d / 7), f.semanas || 1);
     }
-
-    private estadoIcono = (f: IndiceRutina): string =>
-        f.estado === "pausada" ? "⏸" : f.estado === "finalizada" ? "🏁"
-            : this.semanaDe(f) > f.semanas ? "✔" : "🟢";
 
     private estadoColor = (f: IndiceRutina): string =>
         f.estado === "pausada" ? "var(--text-muted)"

@@ -1465,3 +1465,67 @@ body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-
 body :is(button[class*="gym-"], [class*="gym-"]:not(body) button, .gym-selector-um button):not(.gym-modo *):not(.setting-item-control > button).gym-temp-punto.activo { background:#F99624; }
 .gym-cal-nav { font-size:.9em; }
 body .gym-temp-puntos button.gym-temp-punto:not(.activo):not(.activo):not(.setting-item-control > button) { background:var(--text-faint); }
+
+/* ===== Rediseño de Inicio y Rutina ===== */
+body { --gym-tarjeta:var(--background-secondary); --gym-tarjeta-borde:var(--background-modifier-border); }
+body.theme-dark { --gym-tarjeta:#1e2024; --gym-tarjeta-borde:#2f3339; }
+.gym-encabezado { display:flex; align-items:center; gap:10px; margin:6px 0 14px; }
+.gym-encabezado-titulos { flex:1; min-width:0; }
+.gym-encabezado-titulo { font-size:1.6em; font-weight:800; line-height:1.2; overflow-wrap:anywhere; }
+.gym-encabezado-sub { font-size:.82em; color:var(--text-muted); }
+.gym-nav.gym-pestanas { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+.gym-pestanas > .gym-nav-btn { width:100%; min-width:0; padding:4px; }
+.gym-tarjeta { box-sizing:border-box; background:var(--gym-tarjeta); border:1px solid var(--gym-tarjeta-borde);
+  border-radius:16px; padding:14px; margin-bottom:10px; }
+.gym-tarjeta-hoy { display:flex; flex-direction:column; gap:8px; border-color:#F99624; border-radius:18px; padding:16px; }
+.gym-tarjeta-etiqueta { font-size:.75em; font-weight:800; color:#F99624; }
+.gym-tarjeta-titulo { font-size:1.5em; font-weight:800; line-height:1.2; }
+.gym-tarjeta-sub { font-size:.82em; color:var(--text-muted); }
+.gym-cifras { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+.gym-cifra { margin:0; padding:12px; }
+.gym-cifra-k { font-size:.75em; color:var(--text-muted); }
+.gym-cifra-v { font-size:1.25em; font-weight:800; overflow-wrap:anywhere; }
+.gym-apartado { font-weight:700; margin:16px 0 8px; }
+.gym-lista-rutinas { gap:0; }
+.gym-tarjeta-cab { display:flex; align-items:center; gap:10px; }
+.gym-punto { flex:0 0 10px; width:10px; height:10px; border-radius:50%; }
+.gym-tarjeta-nombre { font-weight:700; overflow-wrap:anywhere; }
+.gym-tarjeta-estado { font-size:.78em; }
+.gym-tarjeta-rutina.grande { display:flex; flex-direction:column; gap:10px; }
+.gym-barra { height:6px; border-radius:3px; background:var(--background-modifier-border); overflow:hidden; }
+.gym-barra > div { height:100%; background:#F99624; }
+.gym-tarjeta-acciones { display:grid; grid-template-columns:minmax(0,1fr) 44px 44px; gap:6px; }
+.gym-pie-fijo { position:sticky; bottom:0; z-index:5; display:flex; gap:6px; padding:8px 0;
+  background:var(--background-primary); }
+.gym-pie-rutina > .gym-btn-icono { flex:0 0 44px; height:48px; }
+.gym-pie-rutina > .gym-btn.verde { flex:1; min-width:0; height:48px; font-weight:800; }
+body.is-phone.has-native-chrome .gym-pie-fijo { bottom:calc(var(--navbar-height, 56px) + var(--safe-area-inset-bottom, 0px)); }
+.gym-tarjeta-hoy > .gym-btn { height:48px; min-height:48px; font-weight:800; }
+.gym-resumen-rutina { display:flex; align-items:center; gap:16px; }
+.gym-anillo-rutina { flex:0 0 96px; width:96px; height:96px; }
+.gym-anillo-rutina circle { fill:none; stroke-width:7; }
+.gym-anillo-rutina circle.fondo { stroke:var(--background-modifier-border); }
+.gym-anillo-rutina circle.avance { stroke:#F99624; stroke-linecap:round; transform:rotate(-90deg); transform-origin:40px 40px; }
+.gym-anillo-rutina text { fill:var(--text-normal); font-size:16px; font-weight:800; text-anchor:middle; }
+.gym-dato { display:flex; justify-content:space-between; gap:8px; font-size:.88em; line-height:1.7; }
+.gym-dato-k { color:var(--text-muted); }
+.gym-dato-v { font-weight:700; text-align:right; }
+.gym-semana { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin-bottom:10px; }
+.gym-semana-dia { text-align:center; font-size:.75em; padding:6px 0; border-radius:10px;
+  border:1px solid var(--gym-tarjeta-borde); color:var(--text-muted); }
+.gym-semana-dia.plan { border-style:dashed; color:var(--text-normal); }
+.gym-semana-dia.hecho { border-color:#2ecc71; background:color-mix(in srgb,#2ecc71 18%,transparent); color:var(--text-normal); }
+.gym-semana-dia.hoy { border-color:#F99624; background:var(--gym-bt-naranja); color:var(--gym-bt-naranja-texto); }
+.gym-dia.destacado { border-color:#F99624; }
+.gym-dia > summary { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; list-style:none; }
+.gym-dia > summary::-webkit-details-marker { display:none; }
+.gym-dia > summary::after { content:""; flex:0 0 8px; width:8px; height:8px; margin-right:4px;
+  border-right:2px solid var(--text-muted); border-bottom:2px solid var(--text-muted); transform:rotate(45deg); }
+.gym-dia[open] > summary::after { transform:rotate(225deg); }
+.gym-dia-nombre { font-weight:800; font-size:1.05em; }
+.gym-dia.destacado .gym-dia-nombre, .gym-dia-hoy { color:#F99624; }
+.gym-dia-hoy { font-size:.75em; font-weight:700; }
+.gym-dia .gym-cal-tipo-dia { margin:8px 0 0; }
+.gym-dia-ej { display:flex; justify-content:space-between; gap:10px; margin-top:8px; padding-top:8px;
+  border-top:1px solid var(--gym-tarjeta-borde); font-size:.88em; }
+.gym-dia-ej > :last-child { text-align:right; }
