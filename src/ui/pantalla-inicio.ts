@@ -33,12 +33,11 @@ export class PantallaInicio {
 
     async pintar(cont: HTMLElement): Promise<void> {
 
-        const franja = cont.createDiv({ cls: "gym-franja" });
-        this.pintarEncabezado(franja);
+        this.pintarEncabezado(cont);
 
         const pestana = (texto: string, s: SeccionInicio): BotonNav =>
             ({ texto, activo: this.seccion === s, alPulsar: () => this.irA(s) });
-        pintarNavegacion(franja, [
+        pintarNavegacion(cont, [
             pestana("Rutinas", "rutinas"),
             pestana("Estadísticas", "estadisticas"),
             pestana("Ejercicios", "ejercicios"),

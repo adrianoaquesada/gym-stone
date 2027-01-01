@@ -107,7 +107,7 @@ const botonIcono = (texto: string, titulo: string, alPulsar: () => void): HTMLBu
 };
 
 const pintarEncabezado = (c: HTMLElement, rutina: Rutina): void => {
-    const cab = c.createDiv({ cls: "gym-franja" }).createDiv({ cls: "gym-encabezado" });
+    const cab = c.createDiv({ cls: "gym-encabezado" });
     cab.appendChild(botonIcono("◀", "Volver a inicio", () => void abrirLista()));
     const titulos = cab.createDiv({ cls: "gym-encabezado-titulos" });
     titulos.createDiv({ cls: "gym-encabezado-titulo", text: rutina.nombre || "Sin nombre" });

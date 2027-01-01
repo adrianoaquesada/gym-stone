@@ -1527,21 +1527,3 @@ body.is-phone.has-native-chrome .gym-pie-fijo { bottom:calc(var(--navbar-height,
 .gym-dia-ej { display:flex; justify-content:space-between; gap:10px; margin-top:8px; padding-top:8px;
   border-top:1px solid var(--gym-tarjeta-borde); font-size:.88em; }
 .gym-dia-ej > :last-child { text-align:right; }
-
-/* ===== Fondos: barras de arriba y abajo más claras, centro más oscuro ===== */
-body { --gym-barra-fondo:var(--background-secondary); --gym-centro:var(--background-primary); }
-body.theme-dark { --gym-barra-fondo:#272a31; --gym-centro:#141519;
-  --gym-tarjeta:#1e2024; --gym-tarjeta-borde:#2f3339; }
-body .gym-modo, body .gym-modo-caja { background:var(--gym-barra-fondo); }
-body .gym-modo-cuerpo { background:var(--gym-centro); }
-/* Inicio y Rutina */
-.view-content.gym-vista:has(.gym-franja) { --gym-lado:26px; padding:0; background:var(--gym-centro); }
-.gym-vista > div:has(.gym-franja) { box-sizing:border-box; display:flex; flex-direction:column; min-height:100%; padding:0 var(--gym-lado); }
-.gym-vista > div > .gym-g:has(> .gym-franja) { display:flex; flex-direction:column; flex:1 0 auto; }
-.gym-vista > div:has(.gym-franja) > *, .gym-g:has(> .gym-franja) > * { flex-shrink:0; }
-.gym-franja { margin:0 calc(-1 * var(--gym-lado)) 12px; padding:8px var(--gym-lado) 10px;
-  background:var(--gym-barra-fondo); border-bottom:1px solid var(--gym-tarjeta-borde); }
-.gym-franja > :last-child { margin-bottom:0; }
-.gym-vista .gym-pie-fijo { margin:auto calc(-1 * var(--gym-lado)) 0; padding:10px var(--gym-lado);
-  background:var(--gym-barra-fondo); border-top:1px solid var(--gym-tarjeta-borde); }
-@media (max-width:640px) { .view-content.gym-vista:has(.gym-franja) { --gym-lado:10px; padding:0; } }
