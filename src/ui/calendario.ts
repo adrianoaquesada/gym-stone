@@ -70,7 +70,7 @@ export function seccionCalendario(c: HTMLElement, rutina: Rutina, pintar: Pintar
 
     const nav = el("div", "display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;");
     calendario.appendChild(nav);
-    const estiloBtn = "box-sizing:border-box;height:34px;min-height:34px;padding:4px 10px;border-radius:6px;border:1px solid var(--background-modifier-border);background:var(--background-secondary);color:var(--text-normal);cursor:pointer;font-size:.9em;";
+    const estiloBtn = "gym-mini gym-cal-nav";
     const btnAnt = el("button", estiloBtn, "◀"); btnAnt.type = "button"; btnAnt.title = "Mes anterior";
     const etiqueta = el("div", "font-weight:700;font-size:.95em;min-width:150px;text-align:center;");
     const btnSig = el("button", estiloBtn, "▶"); btnSig.type = "button"; btnSig.title = "Mes siguiente";
